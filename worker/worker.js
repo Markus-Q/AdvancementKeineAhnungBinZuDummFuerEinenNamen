@@ -5,8 +5,9 @@
 //   ALLOWED_EMAIL       (Text)  zerenmax@gmail.com
 //   ALLOWED_ORIGIN      (Text)  https://markus-q.github.io
 
-const TEXT_MODEL = "gemini-2.5-flash";        // bei Bedarf anpassen
-const IMAGE_MODEL = "gemini-2.5-flash-image"; // bei Bedarf anpassen
+// Es wird der Reihe nach probiert, bis ein Modell klappt (404 = Modell gibt es nicht).
+const TEXT_MODELS = ["gemini-3.7-flash", "gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
+const IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"];
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
@@ -47,6 +48,14 @@ async function gemini(model, key, body) {
   });
   if (!res.ok) throw new Error(`Gemini ${model} ${res.status}`);
   return res.json();
+}
+
+async function geminiAny(models, key, body) {
+  let last;
+  for (const m of models) {
+    try { return await gemini(m, key, body); } catch (e) { last = e; }
+  }
+  throw last;
 }
 
 const toB64 = (buf) => {
@@ -96,7 +105,7 @@ export default {
       `- imagePrompt: englische Beschreibung EINES einzelnen Gegenstands als Icon (max. 20 Wörter)`;
     let meta;
     try {
-      const out = await gemini(TEXT_MODEL, key, {
+      const out = await geminiAny(TEXT_MODELS, key, {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.9 },
       });
@@ -115,7 +124,7 @@ export default {
     // 3) Bild: erst Gemini, sonst kostenloser Ersatz (Pollinations), sonst ohne Bild
     const style = `Minecraft-style pixel art inventory icon, single object centered, clean pixel edges, dark background, no text: ${meta.imagePrompt || keyword}`;
     try {
-      const out = await gemini(IMAGE_MODEL, key, {
+      const out = await geminiAny(IMAGE_MODELS, key, {
         contents: [{ role: "user", parts: [{ text: style }] }],
         generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
       });
