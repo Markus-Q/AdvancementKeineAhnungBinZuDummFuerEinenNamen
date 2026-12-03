@@ -7,3 +7,6 @@ FIREBASE_PROJECT_ID = "HIER_EINTRAGEN"
 ALLOWED_EMAIL = "zerenmax@gmail.com"
 ALLOWED_ORIGIN = "https://markus-q.github.io"
 # Key NICHT hier eintragen, sondern: wrangler secret put GEMINI_API_KEY
+
+[ai]
+binding = "AI"

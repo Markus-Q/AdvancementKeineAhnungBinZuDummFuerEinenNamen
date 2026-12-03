@@ -151,28 +151,30 @@ export default {
       image: null,
     };
 
-    // 3) Bild: erst Gemini, sonst kostenloser Ersatz (Pollinations), sonst ohne Bild
+    // 3) Bild: erst Cloudflare Workers AI (kostenlos), dann Gemini, sonst ohne Bild
     const style = `Minecraft-style pixel art inventory icon, single object centered, clean pixel edges, dark background, no text: ${meta.imagePrompt || keyword}`;
     const imgErrors = [];
-    try {
-      const out = await geminiAny(models.image, key, {
-        contents: [{ role: "user", parts: [{ text: style }] }],
-        generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-      }, imgErrors);
-      const part = out.candidates[0].content.parts.find((p) => p.inlineData || p.inline_data);
-      const d = part && (part.inlineData || part.inline_data);
-      if (d && d.data) result.image = `data:${d.mimeType || d.mime_type || "image/png"};base64,${d.data}`;
-      else imgErrors.push("Gemini lieferte kein Bild");
-    } catch (e) { imgErrors.push(e.message); }
+    if (env.AI) {
+      try {
+        const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: style, steps: 4 });
+        if (r && r.image) result.image = `data:image/jpeg;base64,${r.image}`;
+        else imgErrors.push("Workers AI lieferte kein Bild");
+      } catch (e) { imgErrors.push("Workers AI: " + e.message); }
+    } else {
+      imgErrors.push("Workers AI nicht verbunden (Binding AI fehlt)");
+    }
     if (!result.image) {
       try {
-        const r = await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(style)}?width=256&height=256&nologo=true`);
-        const ct = r.headers.get("content-type") || "";
-        if (r.ok && ct.startsWith("image/")) result.image = `data:${ct};base64,${toB64(await r.arrayBuffer())}`;
-        else imgErrors.push(`Ersatzdienst ${r.status} ${ct}`);
-      } catch (e) { imgErrors.push("Ersatzdienst: " + e.message); }
+        const out = await geminiAny(models.image, key, {
+          contents: [{ role: "user", parts: [{ text: style }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+        }, imgErrors);
+        const part = out.candidates[0].content.parts.find((p) => p.inlineData || p.inline_data);
+        const d = part && (part.inlineData || part.inline_data);
+        if (d && d.data) result.image = `data:${d.mimeType || d.mime_type || "image/png"};base64,${d.data}`;
+      } catch (e) { imgErrors.push(e.message); }
     }
-    if (!result.image) result.imageError = `Bildmodelle: [${models.image.join(", ") || "keine"}] | ` + imgErrors.join(" | ");
+    if (!result.image) result.imageError = imgErrors.slice(0, 4).join(" | ");
     return json(result);
   },
 };

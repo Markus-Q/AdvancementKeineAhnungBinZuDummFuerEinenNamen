@@ -30,10 +30,11 @@ https://aistudio.google.com/apikey -> Create API key.
    - `FIREBASE_PROJECT_ID` (Text) = Project ID aus Firebase
    - `ALLOWED_EMAIL` (Text) = zerenmax@gmail.com
    - `ALLOWED_ORIGIN` (Text) = https://markus-q.github.io
-4. Worker-URL (`https://advancements-api.<name>.workers.dev`) in `firebase-config.js` bei `WORKER_URL` eintragen.
+4. Settings -> Bindings -> Add -> Workers AI -> Variable name `AI` -> Deploy (kostenlose Bilderzeugung).
+5. Worker-URL (`https://advancements-api.<name>.workers.dev`) in `firebase-config.js` bei `WORKER_URL` eintragen.
 
 **4. GitHub Pages**
 Repo -> Settings -> Pages -> Branch `main`, Ordner `/ (root)`. Seite: https://markus-q.github.io/AdvancementKeineAhnungBinZuDummFuerEinenNamen/
 
 Der Worker fragt bei Google ab, welche Gemini-Modelle dein Key hat, und nimmt das neueste.
-Bilder: erst Gemini, falls das im Gratis-Kontingent nicht geht, ein kostenloser Ersatzdienst, sonst Eintrag ohne Bild.
+Bilder: erst Cloudflare Workers AI (FLUX, kostenlos), dann Gemini, sonst Eintrag ohne Bild. Bei Gratis-Gemini-Keys sind Bildmodelle meist gesperrt (429).
