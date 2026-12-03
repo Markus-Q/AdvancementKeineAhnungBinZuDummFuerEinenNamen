@@ -5,9 +5,7 @@
 //   ALLOWED_EMAIL       (Text)  zerenmax@gmail.com
 //   ALLOWED_ORIGIN      (Text)  https://markus-q.github.io
 
-// Es wird der Reihe nach probiert, bis ein Modell klappt (404 = Modell gibt es nicht).
-const TEXT_MODELS = ["gemini-3.7-flash", "gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
-const IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"];
+// Modelle werden dynamisch bei Google abgefragt (siehe discoverModels).
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
@@ -46,14 +44,40 @@ async function gemini(model, key, body) {
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Gemini ${model} ${res.status}`);
+  if (!res.ok) { const err = new Error(`Gemini ${model} ${res.status}`); err.status = res.status; throw err; }
   return res.json();
 }
 
+let modelCache = null;
+async function discoverModels(key) {
+  if (modelCache && Date.now() - modelCache.t < 3600000) return modelCache;
+  const res = await fetch(`${API}?pageSize=200`, { headers: { "x-goog-api-key": key } });
+  if (!res.ok) throw new Error("Modellliste " + res.status);
+  const all = (await res.json()).models || [];
+  const ok = all.filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"));
+  const ver = (n) => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
+  const names = ok.map((m) => m.name.replace(/^models\//, ""));
+  const byNewest = (a, b) => ver(b) - ver(a) || a.length - b.length;
+  const text = names.filter((n) => /^gemini-[\d.]+-flash(-lite)?$/.test(n)).sort(byNewest);
+  const textFallback = names
+    .filter((n) => /flash/.test(n) && !/image|tts|live|audio|embed|thinking|preview|exp/.test(n))
+    .sort(byNewest);
+  const image = names.filter((n) => /image/.test(n) && !/imagen/.test(n)).sort(byNewest);
+  modelCache = { t: Date.now(), text: [...new Set([...text, ...textFallback])], image };
+  return modelCache;
+}
+
 async function geminiAny(models, key, body) {
-  let last;
+  let last = new Error("Kein passendes Modell gefunden");
   for (const m of models) {
-    try { return await gemini(m, key, body); } catch (e) { last = e; }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { return await gemini(m, key, body); }
+      catch (e) {
+        last = e;
+        if (e.status === 503 && attempt === 0) { await new Promise((r) => setTimeout(r, 800)); continue; }
+        break;
+      }
+    }
   }
   throw last;
 }
@@ -95,6 +119,10 @@ export default {
 
     const key = env.GEMINI_API_KEY;
 
+    let models;
+    try { models = await discoverModels(key); }
+    catch (e) { return json({ error: "Modellliste fehlgeschlagen: " + e.message }, 502); }
+
     // 2) Text
     const prompt =
       `Erstelle ein Minecraft-Advancement für ein Erlebnis im echten Leben: "${keyword}".\n` +
@@ -105,7 +133,7 @@ export default {
       `- imagePrompt: englische Beschreibung EINES einzelnen Gegenstands als Icon (max. 20 Wörter)`;
     let meta;
     try {
-      const out = await geminiAny(TEXT_MODELS, key, {
+      const out = await geminiAny(models.text, key, {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.9 },
       });
@@ -124,7 +152,7 @@ export default {
     // 3) Bild: erst Gemini, sonst kostenloser Ersatz (Pollinations), sonst ohne Bild
     const style = `Minecraft-style pixel art inventory icon, single object centered, clean pixel edges, dark background, no text: ${meta.imagePrompt || keyword}`;
     try {
-      const out = await geminiAny(IMAGE_MODELS, key, {
+      const out = await geminiAny(models.image, key, {
         contents: [{ role: "user", parts: [{ text: style }] }],
         generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
       });
