@@ -146,7 +146,9 @@ $("form").onsubmit = async (e) => {
       uid: auth.currentUser.uid, keyword: kw, title: data.title, description: data.description,
       frame: data.frame, image, createdAt: serverTimestamp(),
     });
-    $("kw").value = ""; $("msg").textContent = "";
+    $("kw").value = "";
+    $("msg").textContent = data.image ? "" : "Kein Bild: " + (data.imageError || "unbekannt");
+    if (!image && data.image) $("msg").textContent = "Bild konnte nicht verarbeitet werden.";
   } catch (err) {
     $("msg").textContent = "Fehler: " + (err.message || err);
   } finally { $("go").disabled = false; }

@@ -67,13 +67,15 @@ async function discoverModels(key) {
   return modelCache;
 }
 
-async function geminiAny(models, key, body) {
+async function geminiAny(models, key, body, errors) {
   let last = new Error("Kein passendes Modell gefunden");
+  if (!models.length) throw last;
   for (const m of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try { return await gemini(m, key, body); }
       catch (e) {
         last = e;
+        if (errors) errors.push(e.message);
         if (e.status === 503 && attempt === 0) { await new Promise((r) => setTimeout(r, 800)); continue; }
         break;
       }
@@ -151,23 +153,26 @@ export default {
 
     // 3) Bild: erst Gemini, sonst kostenloser Ersatz (Pollinations), sonst ohne Bild
     const style = `Minecraft-style pixel art inventory icon, single object centered, clean pixel edges, dark background, no text: ${meta.imagePrompt || keyword}`;
+    const imgErrors = [];
     try {
       const out = await geminiAny(models.image, key, {
         contents: [{ role: "user", parts: [{ text: style }] }],
         generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-      });
+      }, imgErrors);
       const part = out.candidates[0].content.parts.find((p) => p.inlineData || p.inline_data);
       const d = part && (part.inlineData || part.inline_data);
       if (d && d.data) result.image = `data:${d.mimeType || d.mime_type || "image/png"};base64,${d.data}`;
-    } catch (e) {}
+      else imgErrors.push("Gemini lieferte kein Bild");
+    } catch (e) { imgErrors.push(e.message); }
     if (!result.image) {
       try {
         const r = await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(style)}?width=256&height=256&nologo=true`);
-        if (r.ok && (r.headers.get("content-type") || "").startsWith("image/")) {
-          result.image = `data:${r.headers.get("content-type")};base64,${toB64(await r.arrayBuffer())}`;
-        }
-      } catch (e) {}
+        const ct = r.headers.get("content-type") || "";
+        if (r.ok && ct.startsWith("image/")) result.image = `data:${ct};base64,${toB64(await r.arrayBuffer())}`;
+        else imgErrors.push(`Ersatzdienst ${r.status} ${ct}`);
+      } catch (e) { imgErrors.push("Ersatzdienst: " + e.message); }
     }
+    if (!result.image) result.imageError = `Bildmodelle: [${models.image.join(", ") || "keine"}] | ` + imgErrors.join(" | ");
     return json(result);
   },
 };
