@@ -35,5 +35,5 @@ https://aistudio.google.com/apikey -> Create API key.
 **4. GitHub Pages**
 Repo -> Settings -> Pages -> Branch `main`, Ordner `/ (root)`. Seite: https://markus-q.github.io/AdvancementKeineAhnungBinZuDummFuerEinenNamen/
 
-Modelllisten stehen oben in `worker/worker.js` (es wird der Reihe nach probiert).
+Der Worker fragt bei Google ab, welche Gemini-Modelle dein Key hat, und nimmt das neueste.
 Bilder: erst Gemini, falls das im Gratis-Kontingent nicht geht, ein kostenloser Ersatzdienst, sonst Eintrag ohne Bild.
