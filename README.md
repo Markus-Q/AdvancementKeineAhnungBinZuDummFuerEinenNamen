@@ -2,23 +2,38 @@
 
 Minecraft-artige Advancements fürs echte Leben. Stichwort eintippen, Gemini erzeugt Titel, Beschreibung und Icon.
 
-Schutz: Der Gemini-Key liegt nur als Secret in Firebase. Die Cloud Function und die Firestore-Regeln lassen ausschließlich `zerenmax@gmail.com` (verifiziert, per Google-Login) durch.
+Alles läuft kostenlos (Firebase Spark, Cloudflare Free, Gemini-Free-Key).
+
+## So ist es geschützt
+- Der Gemini-Key liegt nur als Secret im Cloudflare Worker, nie im Repo.
+- Der Worker prüft bei jeder Anfrage dein Google-Login-Token. Nur `zerenmax@gmail.com` (verifiziert) kommt durch, nur von `https://markus-q.github.io` aus.
+- Die Firestore-Regeln lassen ebenfalls nur diese E-Mail lesen und schreiben.
 
 ## Einrichtung (einmalig)
 
-1. Firebase-Projekt anlegen, Blaze-Plan aktivieren und ein Budget-Limit setzen (Google Cloud Billing -> Budgets).
-2. Authentication -> Sign-in method -> Google aktivieren.
-3. Authentication -> Settings -> Authorized domains: `markus-q.github.io` hinzufügen.
-4. Firestore Database anlegen (Standort z. B. eur3 / europe-west).
-5. Project settings -> Your apps -> Web-App anlegen, die Config in `firebase-config.js` eintragen.
-6. Gemini-Key aus Google AI Studio holen und in der Konsole/CLI setzen:
-   ```
-   npm i -g firebase-tools
-   firebase login
-   firebase use --add
-   firebase functions:secrets:set GEMINI_API_KEY
-   firebase deploy --only functions,firestore:rules
-   ```
-7. GitHub: Settings -> Pages -> Branch `main`, Ordner `/ (root)`.
+**1. Firebase (kostenlos, Spark-Plan, keine Karte)**
+1. https://console.firebase.google.com -> Projekt anlegen (Google Analytics aus).
+2. Build -> Authentication -> Get started -> Sign-in method -> Google aktivieren.
+3. Authentication -> Settings -> Authorized domains -> `markus-q.github.io` hinzufügen.
+4. Build -> Firestore Database -> Create database (Production mode, Standort egal).
+5. Firestore -> Rules: Inhalt von `firestore.rules` einfügen -> Publish.
+6. Project settings -> Your apps -> Web (`</>`) -> App registrieren -> `firebaseConfig` in `firebase-config.js` eintragen.
 
-Modellnamen stehen oben in `functions/index.js` (`TEXT_MODEL`, `IMAGE_MODEL`) und lassen sich dort anpassen.
+**2. Gemini-Key (kostenlos)**
+https://aistudio.google.com/apikey -> Create API key.
+
+**3. Cloudflare Worker (kostenlos)**
+1. https://dash.cloudflare.com -> Workers & Pages -> Create -> Create Worker (Name z. B. `advancements-api`) -> Deploy.
+2. Edit code -> alles durch den Inhalt von `worker/worker.js` ersetzen -> Deploy.
+3. Settings -> Variables and Secrets:
+   - `GEMINI_API_KEY` (Typ Secret) = dein Key
+   - `FIREBASE_PROJECT_ID` (Text) = Project ID aus Firebase
+   - `ALLOWED_EMAIL` (Text) = zerenmax@gmail.com
+   - `ALLOWED_ORIGIN` (Text) = https://markus-q.github.io
+4. Worker-URL (`https://advancements-api.<name>.workers.dev`) in `firebase-config.js` bei `WORKER_URL` eintragen.
+
+**4. GitHub Pages**
+Repo -> Settings -> Pages -> Branch `main`, Ordner `/ (root)`. Seite: https://markus-q.github.io/AdvancementKeineAhnungBinZuDummFuerEinenNamen/
+
+Modellnamen stehen oben in `worker/worker.js` und lassen sich dort ändern.
+Bilder: erst Gemini, falls das im Gratis-Kontingent nicht geht, ein kostenloser Ersatzdienst, sonst Eintrag ohne Bild.

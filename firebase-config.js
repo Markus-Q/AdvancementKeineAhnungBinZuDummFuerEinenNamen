@@ -7,4 +7,5 @@ export const firebaseConfig = {
   appId: "HIER_EINTRAGEN",
 };
 export const ALLOWED_EMAIL = "zerenmax@gmail.com";
-export const FUNCTIONS_REGION = "europe-west3";
+// URL deines Cloudflare Workers, z. B. https://advancements-api.DEINNAME.workers.dev
+export const WORKER_URL = "HIER_EINTRAGEN";
