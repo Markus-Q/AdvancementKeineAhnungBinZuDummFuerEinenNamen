@@ -7,4 +7,4 @@ export const firebaseConfig = {
 };
 export const ALLOWED_EMAIL = "zerenmax@gmail.com";
 // URL deines Cloudflare Workers, z. B. https://advancements-api.DEINNAME.workers.dev
-export const WORKER_URL = "HIER_EINTRAGEN";
+export const WORKER_URL = "https://advancements-api.zerenmax.workers.dev";
