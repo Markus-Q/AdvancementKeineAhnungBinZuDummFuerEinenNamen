@@ -4,56 +4,193 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Real Life Advancements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0e0f12; --card:#1b1c20; --text:#f2f2f2; --muted:#8d8f97; }
+  :root {
+    --px: 4px;
+    --text: #f4f4f4;
+    --muted: #8a8a8a;
+    --gold: #ffd75e;
+    --purple: #d98bff;
+    --green: #5fb84a;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; padding: env(safe-area-inset-top) 16px 40px; }
-  main { max-width: 560px; margin: 0 auto; }
-  h1 { font-size: 20px; margin: 24px 0 16px; letter-spacing: .5px; }
-  .hidden { display:none !important; }
-  button { font: inherit; cursor:pointer; }
-  .btn { background:#3c8527; color:#fff; border:2px solid #fff3; border-bottom-color:#0006; padding:12px 16px; border-radius:6px; }
-  .btn:disabled { opacity:.5; }
-  .btn.ghost { background:#2a2b30; }
-  .row { display:flex; gap:8px; }
-  input[type=text] { flex:1; min-width:0; background:#000; color:#fff; border:2px solid #555; border-radius:6px; padding:12px; font:inherit; }
-  #msg { color:#ff8f8f; min-height:20px; font-size:13px; margin:8px 0; }
-  .topbar { display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:12px; }
-  .list { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
-  .adv { display:flex; gap:12px; align-items:center; background:var(--card); border-radius:6px; padding:10px; position:relative; }
-  .frame { width:64px; height:64px; flex:none; display:grid; place-items:center; border:4px solid; border-radius:4px; background:#2b2b2b; }
-  .frame.task { border-color:#8b8b8b; }
-  .frame.goal { border-color:#d9a441; border-radius:20px; }
-  .frame.challenge { border-color:#b04bd6; border-radius:2px; box-shadow:0 0 10px #b04bd6aa; }
-  .frame img { width:48px; height:48px; image-rendering:pixelated; }
-  .frame .ph { font-size:24px; }
-  .adv h3 { margin:0 0 4px; font-size:15px; }
-  .task h3 { color:#fff; } .goal h3 { color:#ffd76a; } .challenge h3 { color:#d98bff; }
-  .adv p { margin:0; font-size:13px; color:#cfd0d6; }
-  .adv small { color:var(--muted); font-size:11px; }
-  .del { position:absolute; top:4px; right:6px; background:none; border:0; color:var(--muted); font-size:16px; }
+  body {
+    margin: 0; color: var(--text);
+    font-family: "VT323", ui-monospace, monospace; font-size: 22px; line-height: 1.15;
+    padding: max(env(safe-area-inset-top), 12px) 16px 60px;
+    min-height: 100vh;
+    background:
+      conic-gradient(#15110e 25%, #1a1511 0 50%, #15110e 0 75%, #1a1511 0) 0 0 / 32px 32px,
+      #15110e;
+    overflow-x: hidden;
+  }
+  body::before { /* dunkle Vignette */
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse at 50% 30%, transparent 40%, #000a 100%);
+  }
+  main { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; }
+  .hidden { display: none !important; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- Titel ---------- */
+  h1 {
+    font-family: "Press Start 2P", monospace; font-size: 16px; line-height: 1.5;
+    margin: 28px 0 22px; display: flex; align-items: center; gap: 12px;
+    text-shadow: 3px 3px 0 #000;
+  }
+  h1 .trophy { display: inline-block; font-size: 28px; animation: bob 1.6s steps(4) infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+  /* ---------- Minecraft-Buttons ---------- */
+  .btn {
+    font-family: "Press Start 2P", monospace; font-size: 11px; color: #fff; text-shadow: 2px 2px 0 #0007;
+    background: #6f6f6f; border: 0; padding: 14px 16px; position: relative;
+    box-shadow:
+      inset -4px -4px 0 #3a3a3a, inset 4px 4px 0 #b4b4b4,
+      0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000;
+    transition: transform .08s steps(2);
+  }
+  .btn:hover { background: #7d7d92; }
+  .btn:active { transform: translateY(4px); box-shadow: inset 4px 4px 0 #3a3a3a, inset -4px -4px 0 #9a9a9a, 0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000; }
+  .btn.green { background: #3f8f2d; box-shadow: inset -4px -4px 0 #25601a, inset 4px 4px 0 #86d36e, 0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000; }
+  .btn.green:hover { background: #4aa536; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.small { font-size: 9px; padding: 9px 10px; }
+
+  .row { display: flex; gap: 14px; align-items: stretch; }
+  input[type=text] {
+    flex: 1; min-width: 0; background: #000; color: #fff; border: 0; padding: 12px 14px;
+    font-family: "VT323", monospace; font-size: 24px;
+    box-shadow: inset 4px 4px 0 #3a3a3a, inset -4px -4px 0 #3a3a3a, 0 0 0 4px #a0a0a0, 0 0 0 8px #000;
+    margin: 4px; outline: none;
+  }
+  input[type=text]:focus { box-shadow: inset 4px 4px 0 #3a3a3a, inset -4px -4px 0 #3a3a3a, 0 0 0 4px #fff, 0 0 0 8px #000; }
+  input::placeholder { color: #666; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 20px; margin-bottom: 18px; }
+  #msg { color: #ff7a7a; min-height: 24px; margin: 16px 4px 4px; }
+  #loginMsg { color: #ff7a7a; margin-top: 16px; }
+
+  /* ---------- Lade-Balken ---------- */
+  .loader { height: 20px; margin: 18px 4px 6px; background: #000; padding: 4px; box-shadow: 0 0 0 4px #555, 0 0 0 8px #000; }
+  .loader i { display: block; height: 100%; width: 25%; background: repeating-linear-gradient(90deg, var(--green) 0 12px, #2c6b20 12px 16px); animation: load 1s steps(8) infinite; }
+  @keyframes load { from { margin-left: 0; } to { margin-left: 75%; } }
+  .loadtxt { animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  /* ---------- Liste ---------- */
+  .list { display: flex; flex-direction: column; gap: 22px; margin-top: 30px; }
+  .adv {
+    display: flex; gap: 16px; align-items: center; padding: 14px 16px 14px 14px; position: relative;
+    background: #2b2b2b;
+    box-shadow:
+      inset 4px 4px 0 #3c3c3c, inset -4px -4px 0 #1c1c1c,
+      0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000;
+    transition: transform .12s steps(3);
+  }
+  .adv:hover { transform: translate(-2px, -4px); }
+  .adv.fresh { animation: slidein .5s steps(8) both; }
+  .adv.leaving { animation: slideout .25s steps(5) forwards; }
+  @keyframes slidein { from { transform: translateX(110%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes slideout { to { transform: translateX(-110%); opacity: 0; } }
+
+  .frame {
+    width: 72px; height: 72px; flex: none; position: relative; display: grid; place-items: center;
+    background: var(--fc);
+    clip-path: var(--shape);
+  }
+  .frame::before { /* dunkle Innenfläche */
+    content: ""; position: absolute; inset: 6px; background: #2a2a2a; clip-path: var(--shape-in);
+  }
+  .frame::after { /* Glanz-Streifen */
+    content: ""; position: absolute; top: 0; bottom: 0; width: 14px; left: -20px; background: #fff5;
+    transform: skewX(-20deg); animation: shine 3.5s steps(14) infinite;
+  }
+  @keyframes shine { 0%, 70% { left: -20px; } 100% { left: 90px; } }
+  .frame img, .frame .ph { position: relative; z-index: 1; width: 48px; height: 48px; image-rendering: pixelated; }
+  .frame .ph { font-size: 32px; line-height: 48px; text-align: center; }
+  .adv:hover .frame img, .adv:hover .frame .ph { animation: wiggle .4s steps(4); }
+  @keyframes wiggle { 25% { transform: rotate(-6deg) scale(1.08); } 75% { transform: rotate(6deg) scale(1.08); } }
+
+  /* Rahmenarten wie in Minecraft */
+  .frame.task { --fc: #9a9a9a; --shape: polygon(0 0, 100% 0, 100% 100%, 0 100%); --shape-in: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  .frame.goal {
+    --fc: #e0a93a;
+    --shape: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px), 0 8px, 8px 8px);
+    --shape-in: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 6px 6px);
+  }
+  .frame.challenge {
+    --fc: #a53fd1;
+    --shape: polygon(12px 0, 20px 8px, calc(100% - 20px) 8px, calc(100% - 12px) 0, calc(100% - 8px) 12px, calc(100% - 8px) calc(100% - 12px), calc(100% - 12px) 100%, calc(100% - 20px) calc(100% - 8px), 20px calc(100% - 8px), 12px 100%, 8px calc(100% - 12px), 8px 12px);
+    --shape-in: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    animation: pulse 1.6s steps(4) infinite;
+  }
+  @keyframes pulse { 50% { filter: drop-shadow(0 0 8px #c66bf5) brightness(1.15); } }
+
+  .adv h3 { margin: 0 0 6px; font-family: "Press Start 2P", monospace; font-size: 12px; line-height: 1.4; font-weight: 400; text-shadow: 2px 2px 0 #000; }
+  .adv.task h3 { color: #fff; } .adv.goal h3 { color: var(--gold); } .adv.challenge h3 { color: var(--purple); }
+  .adv p { margin: 0 0 4px; color: #d0d0d0; font-size: 21px; }
+  .adv small { color: var(--muted); font-size: 17px; }
+  .del { position: absolute; top: 4px; right: 8px; background: none; border: 0; color: #777; font-family: "Press Start 2P", monospace; font-size: 12px; padding: 6px; }
+  .del:hover { color: #ff6b6b; }
+
+  /* ---------- Toast "Fortschritt gemacht!" ---------- */
+  #toast {
+    position: fixed; left: 50%; top: 16px; z-index: 50; width: min(92vw, 380px);
+    transform: translate(-50%, -150%); display: flex; gap: 14px; align-items: center; padding: 12px 16px;
+    background: #1a1a1a; pointer-events: none;
+    box-shadow: inset 4px 4px 0 #333, inset -4px -4px 0 #000, 0 -4px 0 0 #555, 0 4px 0 0 #555, -4px 0 0 0 #555, 4px 0 0 0 #555, 0 0 0 8px #000;
+  }
+  #toast.show { animation: toast 4.2s steps(14) forwards; }
+  @keyframes toast { 0% { transform: translate(-50%, -150%); } 12%, 85% { transform: translate(-50%, 0); } 100% { transform: translate(-50%, -150%); } }
+  #toast .frame { width: 56px; height: 56px; }
+  #toast .frame::before { inset: 5px; }
+  #toast .frame img, #toast .frame .ph { width: 36px; height: 36px; line-height: 36px; font-size: 26px; }
+  #toast .tl { font-family: "Press Start 2P", monospace; font-size: 10px; line-height: 1.4; text-shadow: 2px 2px 0 #000; }
+  #toast .tl.task { color: var(--gold); } #toast .tl.goal { color: var(--gold); } #toast .tl.challenge { color: var(--purple); }
+  #toast .tt { font-size: 22px; margin-top: 4px; }
+
+  /* ---------- Pixel-Partikel ---------- */
+  .spark { position: fixed; z-index: 60; width: 8px; height: 8px; pointer-events: none; animation: spark .8s steps(8) forwards; }
+  @keyframes spark { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+  .bg-px { position: fixed; z-index: 0; width: 6px; height: 6px; bottom: -10px; pointer-events: none; opacity: .5; animation: rise linear infinite; }
+  @keyframes rise { to { transform: translateY(-110vh); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .bg-px { display: none; }
+  }
+  @media (max-width: 440px) {
+    h1 { font-size: 13px; } .row { flex-direction: column; } .adv h3 { font-size: 11px; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>🏆 Real Life Advancements</h1>
+  <h1><span class="trophy">🏆</span><span>Real Life<br>Advancements</span></h1>
 
   <section id="login" class="hidden">
-    <p style="color:var(--muted);font-size:14px">Nur für den Besitzer.</p>
-    <button id="loginBtn" class="btn">Mit Google anmelden</button>
-    <div id="loginMsg" style="color:#ff8f8f;font-size:13px;margin-top:10px"></div>
+    <p style="color:var(--muted)">Nur für den Besitzer.</p>
+    <button id="loginBtn" class="btn green">Mit Google anmelden</button>
+    <div id="loginMsg"></div>
   </section>
 
   <section id="app" class="hidden">
-    <div class="topbar"><span id="who"></span><button id="logout" class="btn ghost" style="padding:6px 10px;font-size:12px">Abmelden</button></div>
-    <form id="form" class="row" style="margin-top:14px">
+    <div class="topbar"><span id="who"></span><button id="logout" class="btn small">Abmelden</button></div>
+    <form id="form" class="row">
       <input id="kw" type="text" placeholder="z. B. Zum ersten Mal Sushi gemacht" maxlength="200" autocomplete="off">
-      <button id="go" class="btn">Erzeugen</button>
+      <button id="go" class="btn green">Erzeugen</button>
     </form>
+    <div id="loader" class="loader hidden"><i></i></div>
     <div id="msg"></div>
     <div id="list" class="list"></div>
   </section>
 </main>
+
+<div id="toast"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -64,6 +201,7 @@ import { firebaseConfig, ALLOWED_EMAIL, WORKER_URL } from "./firebase-config.js"
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
 async function generate(payload) {
   const token = await auth.currentUser.getIdToken();
   const res = await fetch(WORKER_URL, {
@@ -78,7 +216,24 @@ async function generate(payload) {
 
 const $ = (id) => document.getElementById(id);
 let unsub = null;
+let known = null; // Set der schon gezeigten IDs (null = erster Snapshot)
 
+// ---------- Hintergrund: aufsteigende Pixel ----------
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cols = ["#5fb84a", "#ffd75e", "#d98bff", "#6fa8ff", "#ffffff"];
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement("div"); p.className = "bg-px";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = cols[i % cols.length];
+    p.style.animationDuration = 9 + Math.random() * 14 + "s";
+    p.style.animationDelay = -Math.random() * 20 + "s";
+    p.style.width = p.style.height = (4 + Math.floor(Math.random() * 3) * 2) + "px";
+    document.body.appendChild(p);
+  }
+})();
+
+// ---------- Login ----------
 $("loginBtn").onclick = async () => {
   $("loginMsg").textContent = "";
   try { await signInWithPopup(auth, new GoogleAuthProvider()); }
@@ -88,6 +243,7 @@ $("logout").onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, (user) => {
   if (unsub) { unsub(); unsub = null; }
+  known = null;
   if (!user) { $("login").classList.remove("hidden"); $("app").classList.add("hidden"); return; }
   if (user.email !== ALLOWED_EMAIL || !user.emailVerified) {
     signOut(auth);
@@ -101,33 +257,87 @@ onAuthStateChanged(auth, (user) => {
     (e) => { $("msg").textContent = "Laden fehlgeschlagen: " + e.message; });
 });
 
+// ---------- Rendern ----------
+function frameEl(a) {
+  const fr = document.createElement("div"); fr.className = `frame ${a.frame || "task"}`;
+  if (a.image) { const im = document.createElement("img"); im.src = a.image; im.alt = ""; fr.appendChild(im); }
+  else { const s = document.createElement("span"); s.className = "ph"; s.textContent = "🏆"; fr.appendChild(s); }
+  return fr;
+}
+
 function render(items) {
   const list = $("list"); list.innerHTML = "";
+  const first = known === null;
+  if (first) known = new Set();
+  let step = 0;
   for (const a of items) {
-    const el = document.createElement("div"); el.className = `adv ${a.frame || "task"}`;
-    const fr = document.createElement("div"); fr.className = `frame ${a.frame || "task"}`;
-    if (a.image) { const im = document.createElement("img"); im.src = a.image; fr.appendChild(im); }
-    else { const s = document.createElement("span"); s.className = "ph"; s.textContent = "🏆"; fr.appendChild(s); }
+    const el = document.createElement("div");
+    el.className = `adv ${a.frame || "task"}`;
+    if (first) { el.classList.add("fresh"); el.style.animationDelay = Math.min(step++, 8) * 0.07 + "s"; }
+    else if (!known.has(a.id)) el.classList.add("fresh");
+    known.add(a.id);
+
     const body = document.createElement("div");
     const h = document.createElement("h3"); h.textContent = a.title;
     const p = document.createElement("p"); p.textContent = a.description;
     const sm = document.createElement("small");
     sm.textContent = a.createdAt ? a.createdAt.toDate().toLocaleDateString("de-DE") : "";
     body.append(h, p, sm);
-    const del = document.createElement("button"); del.className = "del"; del.textContent = "✕";
-    del.onclick = () => { if (confirm("Löschen?")) deleteDoc(doc(db, "advancements", a.id)); };
-    el.append(fr, body, del); list.appendChild(el);
+
+    const del = document.createElement("button"); del.className = "del"; del.textContent = "X"; del.title = "Löschen";
+    del.onclick = () => {
+      if (!confirm("Löschen?")) return;
+      el.classList.add("leaving");
+      setTimeout(() => deleteDoc(doc(db, "advancements", a.id)), 260);
+    };
+    el.append(frameEl(a), body, del);
+    list.appendChild(el);
   }
 }
 
-// Bild auf 128x128 verkleinern, damit es klein in Firestore passt.
-function shrink(dataUrl) {
+// ---------- Toast + Partikel ----------
+const LABELS = { task: "Fortschritt gemacht!", goal: "Ziel erreicht!", challenge: "Herausforderung gemeistert!" };
+const SPARK_COLORS = { task: ["#ffffff", "#bdbdbd", "#ffd75e"], goal: ["#ffd75e", "#e0a93a", "#fff2b0"], challenge: ["#d98bff", "#a53fd1", "#ffffff"] };
+
+function toast(a, image) {
+  const t = $("toast");
+  const kind = a.frame || "task";
+  t.innerHTML = "";
+  t.classList.remove("show"); void t.offsetWidth;
+  const fr = frameEl({ frame: kind, image });
+  const txt = document.createElement("div");
+  const l = document.createElement("div"); l.className = `tl ${kind}`; l.textContent = LABELS[kind];
+  const n = document.createElement("div"); n.className = "tt"; n.textContent = a.title;
+  txt.append(l, n); t.append(fr, txt);
+  t.classList.add("show");
+  setTimeout(() => {
+    const r = fr.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, SPARK_COLORS[kind]);
+  }, 350);
+}
+
+function burst(x, y, colors) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement("div"); s.className = "spark";
+    const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 90;
+    s.style.left = x - 4 + "px"; s.style.top = y - 4 + "px";
+    s.style.background = colors[i % colors.length];
+    s.style.setProperty("--dx", Math.round(Math.cos(ang) * dist / 4) * 4 + "px");
+    s.style.setProperty("--dy", Math.round(Math.sin(ang) * dist / 4) * 4 + "px");
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 900);
+  }
+}
+
+// ---------- Bild pixelig machen (32x32) ----------
+function pixelate(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const c = document.createElement("canvas"); c.width = c.height = 128;
-      const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
-      x.drawImage(img, 0, 0, 128, 128);
+      const c = document.createElement("canvas"); c.width = c.height = 32;
+      const x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+      x.drawImage(img, 0, 0, 32, 32);
       resolve(c.toDataURL("image/png"));
     };
     img.onerror = () => resolve(null);
@@ -135,23 +345,27 @@ function shrink(dataUrl) {
   });
 }
 
+// ---------- Erzeugen ----------
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   const kw = $("kw").value.trim(); if (!kw) return;
-  $("go").disabled = true; $("msg").textContent = "KI arbeitet …";
+  $("go").disabled = true; $("loader").classList.remove("hidden");
+  $("msg").innerHTML = '<span class="loadtxt">KI arbeitet ...</span>';
   try {
     const { data } = await generate({ keyword: kw });
-    const image = data.image ? await shrink(data.image) : null;
+    const image = data.image ? await pixelate(data.image) : null;
     await addDoc(collection(db, "advancements"), {
       uid: auth.currentUser.uid, keyword: kw, title: data.title, description: data.description,
       frame: data.frame, image, createdAt: serverTimestamp(),
     });
     $("kw").value = "";
     $("msg").textContent = data.image ? "" : "Kein Bild: " + (data.imageError || "unbekannt");
-    if (!image && data.image) $("msg").textContent = "Bild konnte nicht verarbeitet werden.";
+    toast(data, image);
   } catch (err) {
     $("msg").textContent = "Fehler: " + (err.message || err);
-  } finally { $("go").disabled = false; }
+  } finally {
+    $("go").disabled = false; $("loader").classList.add("hidden");
+  }
 };
 </script>
 </body>
