@@ -188,7 +188,7 @@ async function generateAll({ keyword, mode, imagePromptIn, history }, env, emit)
     emit({ type: "lane", lane: "image", state: "start", engine: "Cloudflare FLUX (Workers AI)", prompt: style });
     try {
       const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-        prompt: style, steps: 4, seed: Math.floor(Math.random() * 1000000),
+        prompt: style, steps: 4,
       });
       if (r && r.image) result.image = `data:image/jpeg;base64,${r.image}`;
       else imgErrors.push("Workers AI lieferte kein Bild");
