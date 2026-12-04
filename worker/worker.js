@@ -138,7 +138,9 @@ export default {
         `Antworte als JSON mit den Feldern:\n` +
         `- title: kurzer deutscher Titel, max. 28 Zeichen, im Minecraft-Stil\n` +
         `- description: ein deutscher Satz, max. 90 Zeichen, trocken-witzig wie Minecraft\n` +
-        `- frame: "task" (Alltägliches), "goal" (Besonderes) oder "challenge" (richtig schwer/selten)\n` +
+        `- xp: ganze Zahl von 10 bis 200 für Aufwand, Seltenheit und Schwierigkeit des Erlebnisses. ` +
+        `Nutze die ganze Skala und vermeide runde Standardwerte. Alltägliches 10-45 (z. B. 12, 17, 23, 38), ` +
+        `Besonderes 50-115 (z. B. 55, 68, 82, 97), Seltenes oder Schweres 120-200 (z. B. 125, 148, 173, 200).\n` +
         `- imagePrompt: englische Beschreibung EINES einzelnen Gegenstands als Icon (max. 20 Wörter)`;
       try {
         const out = await geminiAny(models.text, key, {
@@ -151,7 +153,9 @@ export default {
       }
       result.title = String(meta.title || keyword).slice(0, 40);
       result.description = String(meta.description || "").slice(0, 140);
-      result.frame = ["task", "goal", "challenge"].includes(meta.frame) ? meta.frame : "task";
+      const xp = Math.min(200, Math.max(10, Math.round(Number(meta.xp)) || 10));
+      result.xp = xp;
+      result.frame = xp < 50 ? "task" : xp < 120 ? "goal" : "challenge";
     }
     result.imagePrompt = String(meta.imagePrompt || keyword).slice(0, 300);
     if (mode === "text") return json(result);

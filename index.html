@@ -180,7 +180,7 @@
     box-shadow: inset 4px 4px 0 #3a3a3a, inset -4px -4px 0 #3a3a3a, 0 0 0 4px #a0a0a0, 0 0 0 8px #000;
   }
   textarea { width: calc(100% - 8px); resize: none; height: 84px; }
-  input[type=date] { flex: 1; min-width: 0; background: #000; color: #fff; border: 0; padding: 10px 12px; font-family: "VT323", monospace; font-size: 22px; margin: 4px; color-scheme: dark;
+  input[type=number], input[type=date] { flex: 1; min-width: 0; background: #000; color: #fff; border: 0; padding: 10px 12px; font-family: "VT323", monospace; font-size: 22px; margin: 4px; color-scheme: dark;
     box-shadow: inset 4px 4px 0 #3a3a3a, inset -4px -4px 0 #3a3a3a, 0 0 0 4px #a0a0a0, 0 0 0 8px #000; outline: none; }
   .meta { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 19px; }
   .empty { color: var(--muted); text-align: center; padding: 26px 0; }
@@ -249,7 +249,7 @@
         <button class="btn small" data-f="challenge">Challenge</button>
       </div>
       <div class="meta"><span id="count"></span>
-        <select id="sort"><option value="new">Neueste zuerst</option><option value="old">Älteste zuerst</option><option value="rank">Seltenheit</option><option value="az">A bis Z</option></select>
+        <select id="sort"><option value="new">Neueste zuerst</option><option value="old">Älteste zuerst</option><option value="rank">Meiste XP</option><option value="az">A bis Z</option></select>
       </div>
     </div>
     <div id="list" class="list"></div>
@@ -262,8 +262,8 @@
     <div class="dtop"><div id="ePrev"></div><input id="eTitle" type="text" maxlength="40" placeholder="Titel"></div>
     <label>Beschreibung</label>
     <textarea id="eDesc" maxlength="140"></textarea>
-    <label>Art</label>
-    <select id="eFrame"><option value="task">Task</option><option value="goal">Goal</option><option value="challenge">Challenge</option></select>
+    <label>XP (10 bis 200) <span id="eKind"></span></label>
+    <input id="eXp" type="number" min="10" max="200" step="1">
     <label>Datum</label>
     <input id="eDate" type="date">
     <div id="eMsg"></div>
@@ -310,7 +310,9 @@ let all = [];           // alle Einträge
 let prevLevel = null;
 const view = { filter: "all", sort: "new", search: "" };
 
-const XP = { task: 10, goal: 25, challenge: 50 };
+const XP = { task: 10, goal: 25, challenge: 50 }; // nur Ersatzwerte für alte Einträge ohne xp
+const xpOf = (a) => Number.isFinite(a.xp) ? a.xp : XP[a.frame] || 10;
+const frameOf = (xp) => xp < 50 ? "task" : xp < 120 ? "goal" : "challenge";
 const RANK = { challenge: 0, goal: 1, task: 2 };
 const NAMES = { task: "Task", goal: "Goal", challenge: "Challenge" };
 
@@ -370,7 +372,7 @@ function renderStats() {
   const days = new Set();
   for (const a of all) {
     const f = XP[a.frame] ? a.frame : "task";
-    counts[f]++; xp += XP[f];
+    counts[f]++; xp += xpOf(a);
     days.add(iso(dateOf(a)));
   }
   const level = Math.floor(Math.sqrt(xp / 50)) + 1;
@@ -411,7 +413,7 @@ function visibleItems() {
   const cmp = {
     new: (a, b) => t(b) - t(a),
     old: (a, b) => t(a) - t(b),
-    rank: (a, b) => RANK[a.frame || "task"] - RANK[b.frame || "task"] || t(b) - t(a),
+    rank: (a, b) => xpOf(b) - xpOf(a) || t(b) - t(a),
     az: (a, b) => (a.title || "").localeCompare(b.title || "", "de"),
   }[view.sort];
   return items.sort(cmp);
@@ -439,7 +441,7 @@ function render() {
     const h = document.createElement("h3"); h.textContent = a.title;
     const p = document.createElement("p"); p.textContent = a.description;
     const sm = document.createElement("small");
-    sm.textContent = dateOf(a).toLocaleDateString("de-DE") + "  ·  +" + XP[a.frame || "task"] + " XP";
+    sm.textContent = dateOf(a).toLocaleDateString("de-DE") + "  ·  +" + xpOf(a) + " XP";
     body.append(h, p, sm);
 
     const tools = document.createElement("div"); tools.className = "tools";
@@ -530,11 +532,11 @@ $("form").onsubmit = async (e) => {
     const image = data.image ? await shrink(data.image) : null;
     await addDoc(collection(db, "advancements"), {
       uid: auth.currentUser.uid, keyword: kw, title: data.title, description: data.description,
-      frame: data.frame, image, imagePrompt: data.imagePrompt || "", createdAt: serverTimestamp(),
+      frame: data.frame, xp: data.xp, image, imagePrompt: data.imagePrompt || "", createdAt: serverTimestamp(),
     });
     $("kw").value = "";
     $("msg").textContent = data.image ? "" : "Kein Bild: " + (data.imageError || "unbekannt");
-    toast({ ...data, image });
+    toast({ ...data, image, label: LABELS[data.frame] + "  +" + data.xp + " XP" });
   } catch (err) {
     $("msg").textContent = "Fehler: " + (err.message || err);
   } finally {
@@ -551,10 +553,10 @@ function previewEdit() {
 function openEdit(a) {
   w = {
     id: a.id, keyword: a.keyword || a.title, title: a.title || "", description: a.description || "",
-    frame: a.frame || "task", dateStr: iso(dateOf(a)), image: a.image || null, imagePrompt: a.imagePrompt || "",
+    frame: a.frame || "task", xp: xpOf(a), dateStr: iso(dateOf(a)), image: a.image || null, imagePrompt: a.imagePrompt || "",
   };
   $("eTitle").value = w.title; $("eDesc").value = w.description;
-  $("eFrame").value = w.frame; $("eDate").value = w.dateStr;
+  $("eXp").value = w.xp; $("eDate").value = w.dateStr; setKind();
   $("eMsg").textContent = "";
   previewEdit();
   $("modal").classList.remove("hidden");
@@ -564,7 +566,9 @@ function busy(on, txt) {
   ["eImg", "eTxt", "eSave"].forEach((id) => $(id).disabled = on);
   $("eMsg").innerHTML = on ? `<span class="loadtxt">${txt}</span>` : "";
 }
-$("eFrame").onchange = (e) => { w.frame = e.target.value; previewEdit(); };
+function clampXp(v) { return Math.min(200, Math.max(10, Math.round(Number(v)) || 10)); }
+function setKind() { $("eKind").textContent = "= " + NAMES[frameOf(clampXp($("eXp").value))]; }
+$("eXp").oninput = () => { w.xp = clampXp($("eXp").value); w.frame = frameOf(w.xp); setKind(); previewEdit(); };
 $("eCancel").onclick = closeEdit;
 $("modal").onclick = (e) => { if (e.target.id === "modal") closeEdit(); };
 
@@ -580,8 +584,8 @@ $("eTxt").onclick = async () => {
   busy(true, "Würfle Text ...");
   try {
     const d = await generate({ mode: "text", keyword: w.keyword });
-    w.title = d.title; w.description = d.description; w.frame = d.frame; w.imagePrompt = d.imagePrompt || w.imagePrompt;
-    $("eTitle").value = w.title; $("eDesc").value = w.description; $("eFrame").value = w.frame;
+    w.title = d.title; w.description = d.description; w.xp = d.xp; w.frame = d.frame; w.imagePrompt = d.imagePrompt || w.imagePrompt;
+    $("eTitle").value = w.title; $("eDesc").value = w.description; $("eXp").value = w.xp; setKind();
     previewEdit(); busy(false);
   } catch (e) { busy(false); $("eMsg").textContent = "Fehler: " + e.message; }
 };
@@ -591,7 +595,7 @@ $("eSave").onclick = async () => {
   busy(true, "Speichere ...");
   try {
     await updateDoc(doc(db, "advancements", w.id), {
-      title, description: $("eDesc").value.trim(), frame: w.frame,
+      title, description: $("eDesc").value.trim(), xp: clampXp($("eXp").value), frame: frameOf(clampXp($("eXp").value)),
       dateStr: $("eDate").value || w.dateStr, image: w.image, imagePrompt: w.imagePrompt,
     });
     busy(false); closeEdit();
