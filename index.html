@@ -110,7 +110,7 @@
     transform: skewX(-20deg); animation: shine 3.5s steps(14) infinite;
   }
   @keyframes shine { 0%, 70% { left: -20px; } 100% { left: 90px; } }
-  .frame img, .frame .ph { position: relative; z-index: 1; width: 48px; height: 48px; image-rendering: pixelated; }
+  .frame img, .frame .ph { position: relative; z-index: 1; width: 48px; height: 48px; object-fit: cover; }
   .frame .ph { font-size: 32px; line-height: 48px; text-align: center; }
   .adv:hover .frame img, .adv:hover .frame .ph { animation: wiggle .4s steps(4); }
   @keyframes wiggle { 25% { transform: rotate(-6deg) scale(1.08); } 75% { transform: rotate(6deg) scale(1.08); } }
@@ -504,15 +504,15 @@ function burst(x, y, colors) {
   }
 }
 
-// ---------- Bild pixelig machen (32x32) ----------
-function pixelate(dataUrl) {
+// ---------- Bild verkleinern (Original-Look der KI, nur kleiner gespeichert) ----------
+function shrink(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const c = document.createElement("canvas"); c.width = c.height = 32;
+      const c = document.createElement("canvas"); c.width = c.height = 256;
       const x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
-      x.drawImage(img, 0, 0, 32, 32);
-      resolve(c.toDataURL("image/png"));
+      x.drawImage(img, 0, 0, 256, 256);
+      resolve(c.toDataURL("image/jpeg", 0.9));
     };
     img.onerror = () => resolve(null);
     img.src = dataUrl;
@@ -527,7 +527,7 @@ $("form").onsubmit = async (e) => {
   $("msg").innerHTML = '<span class="loadtxt">KI arbeitet ...</span>';
   try {
     const data = await generate({ keyword: kw });
-    const image = data.image ? await pixelate(data.image) : null;
+    const image = data.image ? await shrink(data.image) : null;
     await addDoc(collection(db, "advancements"), {
       uid: auth.currentUser.uid, keyword: kw, title: data.title, description: data.description,
       frame: data.frame, image, imagePrompt: data.imagePrompt || "", createdAt: serverTimestamp(),
@@ -572,7 +572,7 @@ $("eImg").onclick = async () => {
   busy(true, "Würfle Bild ...");
   try {
     const d = await generate({ mode: "image", keyword: w.keyword, imagePrompt: w.imagePrompt || `${w.keyword}, ${w.title}` });
-    if (d.image) { w.image = await pixelate(d.image); previewEdit(); busy(false); }
+    if (d.image) { w.image = await shrink(d.image); previewEdit(); busy(false); }
     else { busy(false); $("eMsg").textContent = "Kein Bild: " + (d.imageError || "unbekannt"); }
   } catch (e) { busy(false); $("eMsg").textContent = "Fehler: " + e.message; }
 };
