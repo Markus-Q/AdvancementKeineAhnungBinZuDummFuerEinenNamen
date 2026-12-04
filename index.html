@@ -134,9 +134,7 @@
   .adv.task h3 { color: #fff; } .adv.goal h3 { color: var(--gold); } .adv.challenge h3 { color: var(--purple); }
   .adv p { margin: 0 0 4px; color: #d0d0d0; font-size: 21px; }
   .adv small { color: var(--muted); font-size: 17px; }
-  .del { position: absolute; top: 4px; right: 8px; background: none; border: 0; color: #777; font-family: "Press Start 2P", monospace; font-size: 12px; padding: 6px; }
-  .del:hover { color: #ff6b6b; }
-
+  
   /* ---------- Toast "Fortschritt gemacht!" ---------- */
   #toast {
     position: fixed; left: 50%; top: 16px; z-index: 50; width: min(92vw, 380px);
@@ -159,6 +157,51 @@
   .bg-px { position: fixed; z-index: 0; width: 6px; height: 6px; bottom: -10px; pointer-events: none; opacity: .5; animation: rise linear infinite; }
   @keyframes rise { to { transform: translateY(-110vh); } }
 
+
+  /* ---------- Statistik / XP ---------- */
+  .stats { padding: 14px 16px 16px; background: #2b2b2b; margin-bottom: 26px;
+    box-shadow: inset 4px 4px 0 #3c3c3c, inset -4px -4px 0 #1c1c1c, 0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000; }
+  .lvlrow { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  #lvl { font-family: "Press Start 2P", monospace; font-size: 12px; color: var(--green); text-shadow: 2px 2px 0 #000; }
+  #xptxt { color: var(--muted); font-size: 19px; }
+  .xpbar { height: 20px; background: #000; padding: 4px; box-shadow: 0 0 0 4px #555, 0 0 0 8px #000; margin: 0 4px 16px; }
+  #xpfill { height: 100%; width: 0; background: repeating-linear-gradient(90deg, #7fe05a 0 10px, #3f8f2d 10px 14px); transition: width .6s steps(10); }
+  .counts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; text-align: center; }
+  .counts b { display: block; font-family: "Press Start 2P", monospace; font-size: 13px; margin-bottom: 6px; text-shadow: 2px 2px 0 #000; font-weight: 400; }
+  .counts span { color: var(--muted); font-size: 17px; }
+  .counts .t b { color: #fff; } .counts .g b { color: var(--gold); } .counts .c b { color: var(--purple); } .counts .s b { color: #ff9b4a; }
+
+  /* ---------- Werkzeugleiste ---------- */
+  .bar { display: flex; flex-direction: column; gap: 16px; margin-top: 30px; }
+  #chips { display: flex; flex-wrap: wrap; gap: 12px; }
+  #chips .btn.on { background: #3f8f2d; box-shadow: inset -4px -4px 0 #25601a, inset 4px 4px 0 #86d36e, 0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000; }
+  select, textarea {
+    background: #000; color: #fff; border: 0; padding: 10px 12px; font-family: "VT323", monospace; font-size: 22px; margin: 4px; outline: none;
+    box-shadow: inset 4px 4px 0 #3a3a3a, inset -4px -4px 0 #3a3a3a, 0 0 0 4px #a0a0a0, 0 0 0 8px #000;
+  }
+  textarea { width: calc(100% - 8px); resize: none; height: 84px; }
+  input[type=date] { flex: 1; min-width: 0; background: #000; color: #fff; border: 0; padding: 10px 12px; font-family: "VT323", monospace; font-size: 22px; margin: 4px; color-scheme: dark;
+    box-shadow: inset 4px 4px 0 #3a3a3a, inset -4px -4px 0 #3a3a3a, 0 0 0 4px #a0a0a0, 0 0 0 8px #000; outline: none; }
+  .meta { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 19px; }
+  .empty { color: var(--muted); text-align: center; padding: 26px 0; }
+
+  /* ---------- Karten-Werkzeuge ---------- */
+  .abody { flex: 1; min-width: 0; padding-right: 22px; }
+  .tools { position: absolute; top: 4px; right: 6px; display: flex; gap: 0; }
+  .tbtn { background: none; border: 0; color: #777; font-family: "Press Start 2P", monospace; font-size: 12px; padding: 6px 7px; }
+  .tbtn:hover { color: #9ad87f; } .tbtn.x:hover { color: #ff6b6b; }
+
+  /* ---------- Dialog ---------- */
+  #modal { position: fixed; inset: 0; z-index: 70; background: #000b; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+  .dlg { width: min(100%, 460px); background: #2b2b2b; padding: 20px 18px 22px; animation: slidein .3s steps(6) both;
+    box-shadow: inset 4px 4px 0 #3c3c3c, inset -4px -4px 0 #1c1c1c, 0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000; }
+  .dlg h2 { font-family: "Press Start 2P", monospace; font-size: 12px; font-weight: 400; margin: 0 0 18px; text-shadow: 2px 2px 0 #000; }
+  .dlg label { display: block; color: var(--muted); font-size: 19px; margin: 14px 4px 2px; }
+  .dlg .dtop { display: flex; align-items: center; gap: 16px; }
+  .dlg .dtop input { margin: 4px; }
+  .dlg .drow { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+  #eMsg { color: #ff7a7a; min-height: 24px; margin: 10px 4px 0; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .bg-px { display: none; }
@@ -180,22 +223,67 @@
 
   <section id="app" class="hidden">
     <div class="topbar"><span id="who"></span><button id="logout" class="btn small">Abmelden</button></div>
+    <div class="stats">
+      <div class="lvlrow"><span id="lvl">Level 1</span><span id="xptxt">0 / 50 XP</span></div>
+      <div class="xpbar"><div id="xpfill"></div></div>
+      <div class="counts">
+        <div class="t"><b id="cTask">0</b><span>Task</span></div>
+        <div class="g"><b id="cGoal">0</b><span>Goal</span></div>
+        <div class="c"><b id="cChal">0</b><span>Challenge</span></div>
+        <div><b id="cAll">0</b><span>Gesamt</span></div>
+        <div class="s"><b id="cStreak">0</b><span>Serie</span></div>
+      </div>
+    </div>
     <form id="form" class="row">
       <input id="kw" type="text" placeholder="z. B. Zum ersten Mal Sushi gemacht" maxlength="200" autocomplete="off">
       <button id="go" class="btn green">Erzeugen</button>
     </form>
     <div id="loader" class="loader hidden"><i></i></div>
     <div id="msg"></div>
+    <div class="bar">
+      <input id="search" type="text" placeholder="Suchen ..." autocomplete="off">
+      <div id="chips">
+        <button class="btn small on" data-f="all">Alle</button>
+        <button class="btn small" data-f="task">Task</button>
+        <button class="btn small" data-f="goal">Goal</button>
+        <button class="btn small" data-f="challenge">Challenge</button>
+      </div>
+      <div class="meta"><span id="count"></span>
+        <select id="sort"><option value="new">Neueste zuerst</option><option value="old">Älteste zuerst</option><option value="rank">Seltenheit</option><option value="az">A bis Z</option></select>
+      </div>
+    </div>
     <div id="list" class="list"></div>
   </section>
 </main>
+
+<div id="modal" class="hidden">
+  <div class="dlg">
+    <h2>Advancement bearbeiten</h2>
+    <div class="dtop"><div id="ePrev"></div><input id="eTitle" type="text" maxlength="40" placeholder="Titel"></div>
+    <label>Beschreibung</label>
+    <textarea id="eDesc" maxlength="140"></textarea>
+    <label>Art</label>
+    <select id="eFrame"><option value="task">Task</option><option value="goal">Goal</option><option value="challenge">Challenge</option></select>
+    <label>Datum</label>
+    <input id="eDate" type="date">
+    <div id="eMsg"></div>
+    <div class="drow">
+      <button id="eImg" class="btn small">Bild neu würfeln</button>
+      <button id="eTxt" class="btn small">Text neu würfeln</button>
+    </div>
+    <div class="drow">
+      <button id="eSave" class="btn green small">Speichern</button>
+      <button id="eCancel" class="btn small">Abbrechen</button>
+    </div>
+  </div>
+</div>
 
 <div id="toast"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, deleteDoc, updateDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { firebaseConfig, ALLOWED_EMAIL, WORKER_URL } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -211,16 +299,24 @@ async function generate(payload) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
-  return { data };
+  return data;
 }
 
 const $ = (id) => document.getElementById(id);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let unsub = null;
-let known = null; // Set der schon gezeigten IDs (null = erster Snapshot)
+let known = null;       // schon gezeigte IDs (null = erster Snapshot)
+let all = [];           // alle Einträge
+let prevLevel = null;
+const view = { filter: "all", sort: "new", search: "" };
+
+const XP = { task: 10, goal: 25, challenge: 50 };
+const RANK = { challenge: 0, goal: 1, task: 2 };
+const NAMES = { task: "Task", goal: "Goal", challenge: "Challenge" };
 
 // ---------- Hintergrund: aufsteigende Pixel ----------
 (() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reduceMotion) return;
   const cols = ["#5fb84a", "#ffd75e", "#d98bff", "#6fa8ff", "#ffffff"];
   for (let i = 0; i < 22; i++) {
     const p = document.createElement("div"); p.className = "bg-px";
@@ -243,7 +339,7 @@ $("logout").onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, (user) => {
   if (unsub) { unsub(); unsub = null; }
-  known = null;
+  known = null; prevLevel = null; all = [];
   if (!user) { $("login").classList.remove("hidden"); $("app").classList.add("hidden"); return; }
   if (user.email !== ALLOWED_EMAIL || !user.emailVerified) {
     signOut(auth);
@@ -253,60 +349,138 @@ onAuthStateChanged(auth, (user) => {
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
   $("who").textContent = user.email;
   const q = query(collection(db, "advancements"), orderBy("createdAt", "desc"));
-  unsub = onSnapshot(q, (snap) => render(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-    (e) => { $("msg").textContent = "Laden fehlgeschlagen: " + e.message; });
+  unsub = onSnapshot(q, (snap) => {
+    all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderStats(); render();
+  }, (e) => { $("msg").textContent = "Laden fehlgeschlagen: " + e.message; });
 });
 
-// ---------- Rendern ----------
+// ---------- Hilfen ----------
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function dateOf(a) {
+  if (a.dateStr) return new Date(a.dateStr + "T12:00:00");
+  return a.createdAt && a.createdAt.toDate ? a.createdAt.toDate() : new Date();
+}
+
+// ---------- Statistik, XP, Level ----------
+function renderStats() {
+  const counts = { task: 0, goal: 0, challenge: 0 };
+  let xp = 0;
+  const days = new Set();
+  for (const a of all) {
+    const f = XP[a.frame] ? a.frame : "task";
+    counts[f]++; xp += XP[f];
+    days.add(iso(dateOf(a)));
+  }
+  const level = Math.floor(Math.sqrt(xp / 50)) + 1;
+  const lo = 50 * (level - 1) ** 2, hi = 50 * level ** 2;
+  const pct = Math.round(((xp - lo) / (hi - lo)) * 100);
+
+  // Serie: aufeinanderfolgende Tage bis heute (oder gestern)
+  let streak = 0;
+  const d = new Date();
+  if (!days.has(iso(d))) d.setDate(d.getDate() - 1);
+  while (days.has(iso(d))) { streak++; d.setDate(d.getDate() - 1); }
+
+  $("lvl").textContent = "Level " + level;
+  $("xptxt").textContent = `${xp - lo} / ${hi - lo} XP`;
+  $("xpfill").style.width = Math.max(pct, xp ? 3 : 0) + "%";
+  $("cTask").textContent = counts.task; $("cGoal").textContent = counts.goal; $("cChal").textContent = counts.challenge;
+  $("cAll").textContent = all.length; $("cStreak").textContent = streak;
+
+  if (prevLevel !== null && level > prevLevel) {
+    toast({ label: "Level aufgestiegen!", title: "Level " + level, frame: "challenge", emoji: "⭐" });
+  }
+  prevLevel = level;
+}
+
+// ---------- Rendern mit Suche, Filter, Sortierung ----------
 function frameEl(a) {
   const fr = document.createElement("div"); fr.className = `frame ${a.frame || "task"}`;
   if (a.image) { const im = document.createElement("img"); im.src = a.image; im.alt = ""; fr.appendChild(im); }
-  else { const s = document.createElement("span"); s.className = "ph"; s.textContent = "🏆"; fr.appendChild(s); }
+  else { const s = document.createElement("span"); s.className = "ph"; s.textContent = a.emoji || "🏆"; fr.appendChild(s); }
   return fr;
 }
 
-function render(items) {
+function visibleItems() {
+  const q = view.search.trim().toLowerCase();
+  let items = all.filter((a) => (view.filter === "all" || (a.frame || "task") === view.filter) &&
+    (!q || [a.title, a.description, a.keyword].some((t) => (t || "").toLowerCase().includes(q))));
+  const t = (a) => dateOf(a).getTime();
+  const cmp = {
+    new: (a, b) => t(b) - t(a),
+    old: (a, b) => t(a) - t(b),
+    rank: (a, b) => RANK[a.frame || "task"] - RANK[b.frame || "task"] || t(b) - t(a),
+    az: (a, b) => (a.title || "").localeCompare(b.title || "", "de"),
+  }[view.sort];
+  return items.sort(cmp);
+}
+
+function render() {
   const list = $("list"); list.innerHTML = "";
   const first = known === null;
   if (first) known = new Set();
+  const items = visibleItems();
+  $("count").textContent = items.length === all.length ? `${all.length} Einträge` : `${items.length} von ${all.length}`;
+  if (!items.length) {
+    const e = document.createElement("div"); e.className = "empty";
+    e.textContent = all.length ? "Nichts gefunden." : "Noch keine Advancements. Tipp oben etwas ein!";
+    list.appendChild(e);
+  }
   let step = 0;
   for (const a of items) {
     const el = document.createElement("div");
     el.className = `adv ${a.frame || "task"}`;
     if (first) { el.classList.add("fresh"); el.style.animationDelay = Math.min(step++, 8) * 0.07 + "s"; }
     else if (!known.has(a.id)) el.classList.add("fresh");
-    known.add(a.id);
 
-    const body = document.createElement("div");
+    const body = document.createElement("div"); body.className = "abody";
     const h = document.createElement("h3"); h.textContent = a.title;
     const p = document.createElement("p"); p.textContent = a.description;
     const sm = document.createElement("small");
-    sm.textContent = a.createdAt ? a.createdAt.toDate().toLocaleDateString("de-DE") : "";
+    sm.textContent = dateOf(a).toLocaleDateString("de-DE") + "  ·  +" + XP[a.frame || "task"] + " XP";
     body.append(h, p, sm);
 
-    const del = document.createElement("button"); del.className = "del"; del.textContent = "X"; del.title = "Löschen";
+    const tools = document.createElement("div"); tools.className = "tools";
+    const ed = document.createElement("button"); ed.className = "tbtn"; ed.textContent = "✎"; ed.title = "Bearbeiten";
+    ed.onclick = () => openEdit(a);
+    const del = document.createElement("button"); del.className = "tbtn x"; del.textContent = "X"; del.title = "Löschen";
     del.onclick = () => {
       if (!confirm("Löschen?")) return;
       el.classList.add("leaving");
       setTimeout(() => deleteDoc(doc(db, "advancements", a.id)), 260);
     };
-    el.append(frameEl(a), body, del);
+    tools.append(ed, del);
+    el.append(frameEl(a), body, tools);
     list.appendChild(el);
   }
+  for (const a of all) known.add(a.id);
 }
+
+// Suche, Filter, Sortierung
+$("search").oninput = (e) => { view.search = e.target.value; render(); };
+$("sort").onchange = (e) => { view.sort = e.target.value; render(); };
+document.querySelectorAll("#chips button").forEach((b) => {
+  b.onclick = () => {
+    view.filter = b.dataset.f;
+    document.querySelectorAll("#chips button").forEach((x) => x.classList.toggle("on", x === b));
+    render();
+  };
+});
 
 // ---------- Toast + Partikel ----------
 const LABELS = { task: "Fortschritt gemacht!", goal: "Ziel erreicht!", challenge: "Herausforderung gemeistert!" };
 const SPARK_COLORS = { task: ["#ffffff", "#bdbdbd", "#ffd75e"], goal: ["#ffd75e", "#e0a93a", "#fff2b0"], challenge: ["#d98bff", "#a53fd1", "#ffffff"] };
 
-function toast(a, image) {
+function toast(a) {
   const t = $("toast");
   const kind = a.frame || "task";
   t.innerHTML = "";
   t.classList.remove("show"); void t.offsetWidth;
-  const fr = frameEl({ frame: kind, image });
+  const fr = frameEl({ frame: kind, image: a.image, emoji: a.emoji });
   const txt = document.createElement("div");
-  const l = document.createElement("div"); l.className = `tl ${kind}`; l.textContent = LABELS[kind];
+  const l = document.createElement("div"); l.className = `tl ${kind}`; l.textContent = a.label || LABELS[kind];
   const n = document.createElement("div"); n.className = "tt"; n.textContent = a.title;
   txt.append(l, n); t.append(fr, txt);
   t.classList.add("show");
@@ -317,7 +491,7 @@ function toast(a, image) {
 }
 
 function burst(x, y, colors) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reduceMotion) return;
   for (let i = 0; i < 26; i++) {
     const s = document.createElement("div"); s.className = "spark";
     const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 90;
@@ -345,27 +519,83 @@ function pixelate(dataUrl) {
   });
 }
 
-// ---------- Erzeugen ----------
+// ---------- Neu erzeugen ----------
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   const kw = $("kw").value.trim(); if (!kw) return;
   $("go").disabled = true; $("loader").classList.remove("hidden");
   $("msg").innerHTML = '<span class="loadtxt">KI arbeitet ...</span>';
   try {
-    const { data } = await generate({ keyword: kw });
+    const data = await generate({ keyword: kw });
     const image = data.image ? await pixelate(data.image) : null;
     await addDoc(collection(db, "advancements"), {
       uid: auth.currentUser.uid, keyword: kw, title: data.title, description: data.description,
-      frame: data.frame, image, createdAt: serverTimestamp(),
+      frame: data.frame, image, imagePrompt: data.imagePrompt || "", createdAt: serverTimestamp(),
     });
     $("kw").value = "";
     $("msg").textContent = data.image ? "" : "Kein Bild: " + (data.imageError || "unbekannt");
-    toast(data, image);
+    toast({ ...data, image });
   } catch (err) {
     $("msg").textContent = "Fehler: " + (err.message || err);
   } finally {
     $("go").disabled = false; $("loader").classList.add("hidden");
   }
+};
+
+// ---------- Bearbeiten und Neu würfeln ----------
+let w = null; // Arbeitskopie im Dialog
+function previewEdit() {
+  const box = $("ePrev"); box.innerHTML = "";
+  box.appendChild(frameEl(w));
+}
+function openEdit(a) {
+  w = {
+    id: a.id, keyword: a.keyword || a.title, title: a.title || "", description: a.description || "",
+    frame: a.frame || "task", dateStr: iso(dateOf(a)), image: a.image || null, imagePrompt: a.imagePrompt || "",
+  };
+  $("eTitle").value = w.title; $("eDesc").value = w.description;
+  $("eFrame").value = w.frame; $("eDate").value = w.dateStr;
+  $("eMsg").textContent = "";
+  previewEdit();
+  $("modal").classList.remove("hidden");
+}
+function closeEdit() { $("modal").classList.add("hidden"); w = null; }
+function busy(on, txt) {
+  ["eImg", "eTxt", "eSave"].forEach((id) => $(id).disabled = on);
+  $("eMsg").innerHTML = on ? `<span class="loadtxt">${txt}</span>` : "";
+}
+$("eFrame").onchange = (e) => { w.frame = e.target.value; previewEdit(); };
+$("eCancel").onclick = closeEdit;
+$("modal").onclick = (e) => { if (e.target.id === "modal") closeEdit(); };
+
+$("eImg").onclick = async () => {
+  busy(true, "Würfle Bild ...");
+  try {
+    const d = await generate({ mode: "image", keyword: w.keyword, imagePrompt: w.imagePrompt || `${w.keyword}, ${w.title}` });
+    if (d.image) { w.image = await pixelate(d.image); previewEdit(); busy(false); }
+    else { busy(false); $("eMsg").textContent = "Kein Bild: " + (d.imageError || "unbekannt"); }
+  } catch (e) { busy(false); $("eMsg").textContent = "Fehler: " + e.message; }
+};
+$("eTxt").onclick = async () => {
+  busy(true, "Würfle Text ...");
+  try {
+    const d = await generate({ mode: "text", keyword: w.keyword });
+    w.title = d.title; w.description = d.description; w.frame = d.frame; w.imagePrompt = d.imagePrompt || w.imagePrompt;
+    $("eTitle").value = w.title; $("eDesc").value = w.description; $("eFrame").value = w.frame;
+    previewEdit(); busy(false);
+  } catch (e) { busy(false); $("eMsg").textContent = "Fehler: " + e.message; }
+};
+$("eSave").onclick = async () => {
+  const title = $("eTitle").value.trim();
+  if (!title) { $("eMsg").textContent = "Titel fehlt."; return; }
+  busy(true, "Speichere ...");
+  try {
+    await updateDoc(doc(db, "advancements", w.id), {
+      title, description: $("eDesc").value.trim(), frame: w.frame,
+      dateStr: $("eDate").value || w.dateStr, image: w.image, imagePrompt: w.imagePrompt,
+    });
+    busy(false); closeEdit();
+  } catch (e) { busy(false); $("eMsg").textContent = "Fehler: " + e.message; }
 };
 </script>
 </body>

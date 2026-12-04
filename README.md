@@ -37,4 +37,6 @@ https://aistudio.google.com/apikey -> Create API key.
 Repo -> Settings -> Pages -> Branch `main`, Ordner `/ (root)`. Seite: https://markus-q.github.io/AdvancementKeineAhnungBinZuDummFuerEinenNamen/
 
 Der Worker fragt bei Google ab, welche Gemini-Modelle dein Key hat, und nimmt das neueste.
+Funktionen: Suche, Filter, Sortierung, Bearbeiten, Neu würfeln (Bild/Text), XP und Level.
+
 Bilder: erst Cloudflare Workers AI (FLUX, kostenlos), dann Gemini, sonst Eintrag ohne Bild. Bei Gratis-Gemini-Keys sind Bildmodelle meist gesperrt (429).
