@@ -122,10 +122,10 @@ function buildTextPrompt(keyword, history) {
 }
 
 const buildImagePrompt = (subject) =>
-  `Minecraft item icon, pixel art sprite in the style of Minecraft inventory textures: chunky visible pixels, ` +
-  `limited color palette, dark outline, simple flat shading with light from the top left. ` +
-  `One single object, centered, filling most of the frame, on a plain dark gray background. ` +
-  `No text, no letters, no border, no people, no hands. Object: ${subject}`;
+  `Pixel art game item icon of ${subject}. ` +
+  `Single object, extreme close-up, fills 85 percent of the canvas, centered, bold chunky pixels, ` +
+  `16-bit Minecraft inventory style, thick black outline, flat bright colors with simple shading, ` +
+  `solid dark gray (#2b2b2b) background, no shadow, no text, no frame, no people, no hands.`;
 
 function cleanHistory(h) {
   if (!Array.isArray(h)) return [];
@@ -188,7 +188,7 @@ async function generateAll({ keyword, mode, imagePromptIn, history }, env, emit)
     emit({ type: "lane", lane: "image", state: "start", engine: "Cloudflare FLUX (Workers AI)", prompt: style });
     try {
       const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-        prompt: style, steps: 4,
+        prompt: style, steps: 6,
       });
       if (r && r.image) result.image = `data:image/jpeg;base64,${r.image}`;
       else imgErrors.push("Workers AI lieferte kein Bild");
