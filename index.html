@@ -81,6 +81,26 @@
   .loadtxt { animation: blink 1.4s ease-in-out infinite; }
   @keyframes blink { 50% { opacity: .3; } }
 
+  /* ---------- Selbst-Challenge ---------- */
+  .chk { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; padding: 0 6px; font-family: "Press Start 2P", monospace; font-size: 8px; line-height: 1.6; color: var(--muted); }
+  .chk input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .chk i { width: 30px; height: 30px; flex: none; background: #000; box-shadow: inset 0 0 0 4px #8b8b8b; position: relative; transition: background .25s ease, box-shadow .25s ease; }
+  .chk i::after { content: ""; position: absolute; left: 8px; top: 4px; width: 8px; height: 15px; border: solid var(--gold); border-width: 0 5px 5px 0; transform: rotate(45deg) scale(0); transition: transform .3s cubic-bezier(.2,1.6,.4,1); }
+  .chk input:checked + i { background: #2a2208; box-shadow: inset 0 0 0 4px var(--gold); }
+  .chk input:checked + i::after { transform: rotate(45deg) scale(1); }
+  .chk input:checked ~ span { color: var(--gold); }
+  .pins { margin-top: 22px; gap: 18px; }
+  .pins:empty { display: none; }
+  .adv.chal { box-shadow: inset 4px 4px 0 #4a3d12, inset -4px -4px 0 #1c1c1c, 0 -4px 0 0 #7a5d10, 0 4px 0 0 #7a5d10, -4px 0 0 0 #7a5d10, 4px 0 0 0 #7a5d10; }
+  .adv.chal .cact { margin-left: auto; align-self: center; }
+  .timer { font-family: "Press Start 2P", monospace; font-size: 13px; color: var(--gold); margin: 10px 0 4px; letter-spacing: 1px; }
+  .timer.low { color: #ff6b6b; animation: blink 1s steps(2, jump-none) infinite; }
+  @keyframes blink { 50% { opacity: .45; } }
+  .adv.failed { opacity: .72; }
+  .adv.failed h3 { color: #ff6b6b; text-decoration: line-through; }
+  .adv.failed small { color: #c85a5a; }
+  @media (max-width: 640px) { .adv.chal { flex-wrap: wrap; } .adv.chal .cact { margin-left: 0; width: 100%; } .chk { padding: 6px 0; } }
+
   /* ---------- Liste ---------- */
   .list { display: flex; flex-direction: column; gap: 22px; margin-top: 30px; }
   .adv {
@@ -277,11 +297,13 @@
     </div>
     <form id="form" class="row">
       <input id="kw" type="text" placeholder="z. B. Zum ersten Mal Sushi gemacht" maxlength="200" autocomplete="off">
+      <label class="chk" title="Selbst-Challenge: 24 Stunden Zeit zum Abhaken"><input type="checkbox" id="chal"><i></i><span>24 h<br>Challenge</span></label>
       <button id="go" class="btn green">Erzeugen</button>
     </form>
     <div id="loader" class="loader hidden"><i></i></div>
     <div id="msg"></div>
     <div id="act" class="act hidden"></div>
+    <div id="pins" class="list pins"></div>
     <div class="bar">
       <input id="search" type="text" placeholder="Suchen ..." autocomplete="off">
       <div id="chips">
@@ -344,6 +366,11 @@ const view = { filter: "all", sort: "new", search: "" };
 
 const XP = { task: 10, goal: 25, challenge: 50 }; // nur Ersatzwerte für alte Einträge ohne xp
 const xpOf = (a) => Number.isFinite(a.xp) ? a.xp : XP[a.frame] || 10;
+const DAY = 86400000;
+const isChal = (a) => a.challenge === true;
+const isOpen = (a) => isChal(a) && a.status === "open" && a.dueAt > Date.now();
+const isFailed = (a) => isChal(a) && a.status === "open" && a.dueAt <= Date.now();
+const counted = (a) => !isChal(a) || a.status === "done";
 const frameOf = (xp) => xp < 50 ? "task" : xp < 120 ? "goal" : "challenge";
 const RANK = { challenge: 0, goal: 1, task: 2 };
 const NAMES = { task: "Task", goal: "Goal", challenge: "Challenge" };
@@ -525,7 +552,7 @@ onAuthStateChanged(auth, (user) => {
   const q = query(collection(db, "advancements"), orderBy("createdAt", "desc"));
   unsub = onSnapshot(q, (snap) => {
     all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderStats(); render();
+    renderStats(); renderPins(); render();
   }, (e) => { $("msg").textContent = "Laden fehlgeschlagen: " + e.message; });
 });
 
@@ -553,7 +580,7 @@ function renderStats() {
   const counts = { task: 0, goal: 0, challenge: 0 };
   let xp = 0;
   const days = new Set();
-  for (const a of all) {
+  for (const a of all.filter(counted)) {
     const f = XP[a.frame] ? a.frame : "task";
     counts[f]++; xp += xpOf(a);
     days.add(iso(dateOf(a)));
@@ -572,7 +599,7 @@ function renderStats() {
   $("xptxt").textContent = `${xp - lo} / ${hi - lo} XP`;
   $("xpfill").style.width = Math.max(pct, xp ? 3 : 0) + "%";
   tween($("cTask"), counts.task); tween($("cGoal"), counts.goal); tween($("cChal"), counts.challenge);
-  tween($("cAll"), all.length); tween($("cStreak"), streak);
+  tween($("cAll"), all.filter(counted).length); tween($("cStreak"), streak);
 
   if (prevLevel !== null && level > prevLevel) {
     toast({ label: "Level aufgestiegen!", title: "Level " + level, frame: "challenge", emoji: "⭐" });
@@ -590,7 +617,7 @@ function frameEl(a) {
 
 function visibleItems() {
   const q = view.search.trim().toLowerCase();
-  let items = all.filter((a) => (view.filter === "all" || (a.frame || "task") === view.filter) &&
+  let items = all.filter((a) => !isOpen(a) && (view.filter === "all" || (a.frame || "task") === view.filter) &&
     (!q || [a.title, a.description, a.keyword].some((t) => (t || "").toLowerCase().includes(q))));
   const t = (a) => dateOf(a).getTime();
   const cmp = {
@@ -607,16 +634,18 @@ function render(animate = false) {
   const first = known === null;
   if (first) known = new Set();
   const items = visibleItems();
-  $("count").textContent = items.length === all.length ? `${all.length} Einträge` : `${items.length} von ${all.length}`;
+  const shown = all.filter((a) => !isOpen(a)).length;
+  $("count").textContent = items.length === shown ? `${shown} Einträge` : `${items.length} von ${shown}`;
   if (!items.length) {
     const e = document.createElement("div"); e.className = "empty";
-    e.textContent = all.length ? "Nichts gefunden." : "Noch keine Advancements. Tipp oben etwas ein!";
+    e.textContent = shown ? "Nichts gefunden." : "Noch keine Advancements. Tipp oben etwas ein!";
     list.appendChild(e);
   }
   let step = 0;
   for (const a of items) {
     const el = document.createElement("div");
     el.className = `adv ${a.frame || "task"}`;
+    if (isFailed(a)) el.classList.add("failed");
     if (first) { el.classList.add("fresh"); el.style.animationDelay = Math.min(step++, 8) * 0.07 + "s"; }
     else if (!known.has(a.id)) el.classList.add("fresh");
     else if (animate) { el.classList.add("pop"); el.style.animationDelay = Math.min(step++, 10) * 0.04 + "s"; }
@@ -625,7 +654,9 @@ function render(animate = false) {
     const h = document.createElement("h3"); h.textContent = a.title;
     const p = document.createElement("p"); p.textContent = a.description;
     const sm = document.createElement("small");
-    sm.textContent = dateOf(a).toLocaleDateString("de-DE") + "  ·  +" + xpOf(a) + " XP";
+    sm.textContent = isFailed(a)
+      ? "Gescheitert  ·  Frist " + new Date(a.dueAt).toLocaleDateString("de-DE") + "  ·  0 XP"
+      : dateOf(a).toLocaleDateString("de-DE") + (isChal(a) ? "  ·  Challenge geschafft" : "") + "  ·  +" + xpOf(a) + " XP";
     body.append(h, p, sm);
 
     const tools = document.createElement("div"); tools.className = "tools";
@@ -643,6 +674,61 @@ function render(animate = false) {
   }
   for (const a of all) known.add(a.id);
 }
+
+// ---------- Offene Selbst-Challenges (oben angepinnt) ----------
+let pinKnown = null;
+const fmtLeft = (ms) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return `${pad(Math.floor(t / 3600))}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}`;
+};
+function renderPins() {
+  const box = $("pins"); box.innerHTML = "";
+  if (pinKnown === null) pinKnown = new Set();
+  const open = all.filter(isOpen).sort((a, b) => a.dueAt - b.dueAt);
+  for (const a of open) {
+    const el = document.createElement("div"); el.className = `adv chal ${a.frame || "task"}`;
+    if (!pinKnown.has(a.id)) el.classList.add("fresh");
+    const body = document.createElement("div"); body.className = "abody";
+    const h = document.createElement("h3"); h.textContent = a.title;
+    const p = document.createElement("p"); p.textContent = a.description;
+    const tm = document.createElement("div"); tm.className = "timer"; tm.dataset.due = a.dueAt;
+    const sm = document.createElement("small"); sm.textContent = "Challenge  ·  +" + xpOf(a) + " XP bei Abschluss";
+    body.append(h, p, tm, sm);
+    const act = document.createElement("div"); act.className = "cact";
+    const ok = document.createElement("button"); ok.className = "btn green small"; ok.textContent = "Abhaken";
+    ok.onclick = async () => {
+      ok.disabled = true;
+      try {
+        await updateDoc(doc(db, "advancements", a.id), { status: "done", doneAt: Date.now() });
+        toast({ ...a, label: "Challenge geschafft!  +" + xpOf(a) + " XP" });
+      } catch (err) { ok.disabled = false; $("msg").textContent = "Fehler: " + (err.message || err); }
+    };
+    act.appendChild(ok);
+    const tools = document.createElement("div"); tools.className = "tools";
+    const del = document.createElement("button"); del.className = "tbtn x"; del.textContent = "X"; del.title = "Aufgeben und löschen";
+    del.onclick = () => {
+      if (!confirm("Challenge aufgeben und löschen?")) return;
+      el.classList.add("leaving");
+      setTimeout(() => deleteDoc(doc(db, "advancements", a.id)), 260);
+    };
+    tools.appendChild(del);
+    el.append(frameEl(a), body, act, tools);
+    box.appendChild(el);
+  }
+  open.forEach((a) => pinKnown.add(a.id));
+  tickTimers();
+}
+function tickTimers() {
+  let expired = false;
+  document.querySelectorAll(".timer").forEach((t) => {
+    const left = Number(t.dataset.due) - Date.now();
+    if (left <= 0) { expired = true; return; }
+    t.textContent = "Noch " + fmtLeft(left);
+    t.classList.toggle("low", left < 3600000);
+  });
+  if (expired) { renderStats(); renderPins(); render(); }
+}
+setInterval(tickTimers, 1000);
 
 // Suche, Filter, Sortierung
 $("search").oninput = (e) => { view.search = e.target.value; render(true); };
@@ -740,18 +826,21 @@ function shrink(dataUrl) {
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   const kw = $("kw").value.trim(); if (!kw) return;
+  const chal = $("chal").checked;
   $("go").disabled = true; $("loader").classList.remove("hidden");
   $("msg").innerHTML = '<span class="loadtxt">KI arbeitet ...</span>';
   try {
-    const data = await generate({ keyword: kw, history: historyList() }, actMain);
+    const data = await generate({ keyword: kw, history: historyList(), challenge: chal }, actMain);
     const image = data.image ? await shrink(data.image) : null;
     await addDoc(collection(db, "advancements"), {
       uid: auth.currentUser.uid, keyword: kw, title: data.title, description: data.description,
       frame: data.frame, xp: data.xp, image, imagePrompt: data.imagePrompt || "", createdAt: serverTimestamp(),
+      ...(chal ? { challenge: true, status: "open", dueAt: Date.now() + DAY } : {}),
     });
+    $("chal").checked = false;
     $("kw").value = "";
     $("msg").textContent = data.image ? "" : "Kein Bild: " + (data.imageError || "unbekannt");
-    toast({ ...data, image, label: LABELS[data.frame] + "  +" + data.xp + " XP" });
+    toast({ ...data, image, label: chal ? "Challenge gestartet!  24 Stunden Zeit" : LABELS[data.frame] + "  +" + data.xp + " XP" });
   } catch (err) {
     $("msg").textContent = "Fehler: " + (err.message || err);
   } finally {

@@ -93,14 +93,17 @@ const APP_CONTEXT =
   `und bekommt dafür ein Advancement wie im Spiel: kurzer Titel, eine Zeile Bedingung, XP und ein Item-Icon. ` +
   `Die Einträge sind persönliche Erinnerungen, oft alltäglich oder lustig, manchmal groß. Mach nichts schlechter oder größer, als es ist.`;
 
-function buildTextPrompt(keyword, history) {
+function buildTextPrompt(keyword, history, challenge) {
+  const ch = challenge
+    ? "Das ist eine Selbst-Challenge: Der Besitzer will sie innerhalb der nächsten 24 Stunden erledigen. Formuliere die Beschreibung als klare, überprüfbare Aufgabe im Imperativ, die in 24 Stunden machbar ist. Vergib XP nach Schwierigkeit.\n\n"
+    : "";
   const hist = history.length
     ? `\nBisherige Einträge des Besitzers (neueste zuerst, Titel mit XP). Vergib XP im Vergleich dazu stimmig ` +
       `und wiederhole keine Titel:\n` + history.map((h) => `- ${h.title} (${h.xp} XP)`).join("\n") + "\n"
     : "";
   return (
     APP_CONTEXT + `\n\n` +
-    `Aufgabe: Erstelle das Advancement für diesen Eintrag: "${keyword}"\n\n` +
+    ch + `Aufgabe: Erstelle das Advancement für diesen Eintrag: "${keyword}"\n\n` +
     `Stil (wie die Texte im Spiel): trocken, knapp, leicht ironisch, ohne Ausrufezeichen-Flut und ohne Emojis. ` +
     `Der Titel ist ein kleines Wortspiel oder eine Anspielung, KEINE Wiederholung der Eingabe. ` +
     `Die Beschreibung nennt die Bedingung in einem Satz im Imperativ ("Mache ...", "Schaffe ...", "Finde ..."). ` +
@@ -136,7 +139,7 @@ function cleanHistory(h) {
 }
 
 // ---------- Hauptablauf (sendet Statusmeldungen über emit) ----------
-async function generateAll({ keyword, mode, imagePromptIn, history }, env, emit) {
+async function generateAll({ keyword, mode, imagePromptIn, history, challenge }, env, emit) {
   const key = env.GEMINI_API_KEY;
   const fail = (msg, status = 502) => { const e = new Error(msg); e.status = status; return e; };
 
@@ -149,7 +152,7 @@ async function generateAll({ keyword, mode, imagePromptIn, history }, env, emit)
 
   // 1) Text-KI
   if (mode !== "image") {
-    const prompt = buildTextPrompt(keyword, history);
+    const prompt = buildTextPrompt(keyword, history, challenge);
     const t0 = Date.now();
     emit({ type: "lane", lane: "text", state: "start", prompt, model: models.text[0] || "?" });
     let meta;
@@ -270,6 +273,7 @@ export default {
       mode: ["text", "image"].includes(body.mode) ? body.mode : "all",
       imagePromptIn: String(body.imagePrompt || "").slice(0, 300),
       history: cleanHistory(body.history),
+      challenge: body.challenge === true,
     };
 
     // Ohne Stream: ein einzelnes JSON am Ende
