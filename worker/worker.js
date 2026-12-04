@@ -185,14 +185,30 @@ async function generateAll({ keyword, mode, imagePromptIn, history }, env, emit)
   const imgErrors = [];
   const t1 = Date.now();
   if (env.AI) {
-    emit({ type: "lane", lane: "image", state: "start", engine: "Cloudflare FLUX (Workers AI)", prompt: style });
-    try {
-      const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-        prompt: style, steps: 6,
-      });
-      if (r && r.image) result.image = `data:image/jpeg;base64,${r.image}`;
-      else imgErrors.push("Workers AI lieferte kein Bild");
-    } catch (e) { imgErrors.push("Workers AI: " + e.message); }
+    const engines = [
+      { name: "Cloudflare FLUX.2 klein (Workers AI)", model: "@cf/black-forest-labs/flux-2-klein-4b", multipart: true },
+      { name: "Cloudflare FLUX.1 schnell (Workers AI)", model: "@cf/black-forest-labs/flux-1-schnell", multipart: false },
+    ];
+    for (const eng of engines) {
+      if (result.image) break;
+      emit({ type: "lane", lane: "image", state: imgErrors.length ? "retry" : "start", engine: eng.name, prompt: style, note: imgErrors[imgErrors.length - 1] || "" });
+      try {
+        let input;
+        if (eng.multipart) {
+          const form = new FormData();
+          form.append("prompt", style);
+          form.append("width", "512");
+          form.append("height", "512");
+          const fr = new Response(form);
+          input = { multipart: { body: fr.body, contentType: fr.headers.get("content-type") } };
+        } else {
+          input = { prompt: style, steps: 6 };
+        }
+        const r = await env.AI.run(eng.model, input);
+        if (r && r.image) result.image = `data:image/jpeg;base64,${r.image}`;
+        else imgErrors.push(eng.model.split("/").pop() + ": kein Bild");
+      } catch (e) { imgErrors.push(eng.model.split("/").pop() + ": " + e.message); }
+    }
   } else {
     imgErrors.push("Workers AI nicht verbunden (Binding AI fehlt)");
   }
