@@ -39,4 +39,6 @@ Repo -> Settings -> Pages -> Branch `main`, Ordner `/ (root)`. Seite: https://ma
 Der Worker fragt bei Google ab, welche Gemini-Modelle dein Key hat, und nimmt das neueste.
 Funktionen: Suche, Filter, Sortierung, Bearbeiten, Neu würfeln (Bild/Text), XP (von der KI vergeben, 10 bis 200) und Level.
 
+KI-Aktivität: Beim Erzeugen zeigt die Seite live, was Text-KI und Bild-KI tun (Modell, Anweisung, Dauer, Ergebnis). Die KIs bekommen die App-Idee, Beispiele und die letzten Einträge als Kontext.
+
 Bilder: erst Cloudflare Workers AI (FLUX, kostenlos), dann Gemini, sonst Eintrag ohne Bild. Bei Gratis-Gemini-Keys sind Bildmodelle meist gesperrt (429).

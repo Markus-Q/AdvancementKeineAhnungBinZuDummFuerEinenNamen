@@ -67,15 +67,17 @@ async function discoverModels(key) {
   return modelCache;
 }
 
-async function geminiAny(models, key, body, errors) {
+async function geminiAny(models, key, body, hooks = {}) {
   let last = new Error("Kein passendes Modell gefunden");
   if (!models.length) throw last;
   for (const m of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (hooks.onTry) hooks.onTry(m, attempt);
       try { return await gemini(m, key, body); }
       catch (e) {
         last = e;
-        if (errors) errors.push(e.message);
+        if (hooks.errors) hooks.errors.push(e.message);
+        if (hooks.onFail) hooks.onFail(m, e);
         if (e.status === 503 && attempt === 0) { await new Promise((r) => setTimeout(r, 800)); continue; }
         break;
       }
@@ -84,14 +86,141 @@ async function geminiAny(models, key, body, errors) {
   throw last;
 }
 
-const toB64 = (buf) => {
-  let s = ""; const b = new Uint8Array(buf);
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-  return btoa(s);
-};
+// ---------- Anweisungen an die KIs ----------
+const APP_CONTEXT =
+  `Du arbeitest für die private Webapp "Real Life Advancements". Die App überträgt das Fortschrittssystem von Minecraft ` +
+  `(Advancements) auf das echte Leben: Der Besitzer trägt ein, was er im echten Leben erlebt oder geschafft hat, ` +
+  `und bekommt dafür ein Advancement wie im Spiel: kurzer Titel, eine Zeile Bedingung, XP und ein Item-Icon. ` +
+  `Die Einträge sind persönliche Erinnerungen, oft alltäglich oder lustig, manchmal groß. Mach nichts schlechter oder größer, als es ist.`;
+
+function buildTextPrompt(keyword, history) {
+  const hist = history.length
+    ? `\nBisherige Einträge des Besitzers (neueste zuerst, Titel mit XP). Vergib XP im Vergleich dazu stimmig ` +
+      `und wiederhole keine Titel:\n` + history.map((h) => `- ${h.title} (${h.xp} XP)`).join("\n") + "\n"
+    : "";
+  return (
+    APP_CONTEXT + `\n\n` +
+    `Aufgabe: Erstelle das Advancement für diesen Eintrag: "${keyword}"\n\n` +
+    `Stil (wie die Texte im Spiel): trocken, knapp, leicht ironisch, ohne Ausrufezeichen-Flut und ohne Emojis. ` +
+    `Der Titel ist ein kleines Wortspiel oder eine Anspielung, KEINE Wiederholung der Eingabe. ` +
+    `Die Beschreibung nennt die Bedingung in einem Satz im Imperativ ("Mache ...", "Schaffe ...", "Finde ..."). ` +
+    `Erfinde keine Details, die nicht in der Eingabe stehen.\n\n` +
+    `Beispiele:\n` +
+    `Eingabe: "Zum ersten Mal Sushi gemacht" -> title "Rollende Steine", description "Rolle Reis und Fisch zu etwas Essbarem.", xp 34, imagePrompt "a sushi roll with a slice of salmon"\n` +
+    `Eingabe: "Marathon gelaufen" -> title "Langer Atem", description "Lege 42 Kilometer zu Fuß zurück.", xp 188, imagePrompt "a pair of worn running shoes"\n` +
+    `Eingabe: "Socken sortiert" -> title "Paarweise glücklich", description "Finde zu jeder Socke ihr Gegenstück.", xp 11, imagePrompt "two matching socks"\n` +
+    hist + `\n` +
+    `Antworte als JSON mit genau diesen Feldern:\n` +
+    `- title: deutscher Titel, max. 28 Zeichen\n` +
+    `- description: deutscher Satz, max. 90 Zeichen\n` +
+    `- xp: ganze Zahl von 10 bis 200 nach Aufwand, Seltenheit, Dauer und Mut. Nutze die ganze Skala und vermeide runde Standardwerte. ` +
+    `Alltägliches 10-45 (z. B. 12, 17, 23, 38), Besonderes 50-115 (z. B. 55, 68, 82, 97), ` +
+    `Seltenes oder Schweres 120-200 (z. B. 125, 148, 173, 200)\n` +
+    `- imagePrompt: englische Beschreibung EINES einzelnen Gegenstands, der das Erlebnis symbolisiert, wie ein Minecraft-Item ` +
+    `(max. 15 Wörter, keine Personen, kein Text)`
+  );
+}
+
+const buildImagePrompt = (subject) =>
+  `Minecraft item icon, pixel art sprite in the style of Minecraft inventory textures: chunky visible pixels, ` +
+  `limited color palette, dark outline, simple flat shading with light from the top left. ` +
+  `One single object, centered, filling most of the frame, on a plain dark gray background. ` +
+  `No text, no letters, no border, no people, no hands. Object: ${subject}`;
+
+function cleanHistory(h) {
+  if (!Array.isArray(h)) return [];
+  return h.slice(0, 20).map((x) => ({
+    title: String((x && x.title) || "").slice(0, 60),
+    xp: Math.min(200, Math.max(10, Math.round(Number(x && x.xp)) || 10)),
+  })).filter((x) => x.title);
+}
+
+// ---------- Hauptablauf (sendet Statusmeldungen über emit) ----------
+async function generateAll({ keyword, mode, imagePromptIn, history }, env, emit) {
+  const key = env.GEMINI_API_KEY;
+  const fail = (msg, status = 502) => { const e = new Error(msg); e.status = status; return e; };
+
+  let models;
+  try { models = await discoverModels(key); }
+  catch (e) { throw fail("Modellliste fehlgeschlagen: " + e.message); }
+
+  const result = { image: null };
+  let subject = imagePromptIn || keyword;
+
+  // 1) Text-KI
+  if (mode !== "image") {
+    const prompt = buildTextPrompt(keyword, history);
+    const t0 = Date.now();
+    emit({ type: "lane", lane: "text", state: "start", prompt, model: models.text[0] || "?" });
+    let meta;
+    try {
+      const out = await geminiAny(models.text, key, {
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 1.0 },
+      }, {
+        onTry: (m, attempt) => emit({ type: "lane", lane: "text", state: "try", model: m, attempt }),
+        onFail: (m, e) => emit({ type: "lane", lane: "text", state: "retry", model: m, note: e.message }),
+      });
+      meta = JSON.parse(out.candidates[0].content.parts.map((p) => p.text || "").join(""));
+    } catch (e) {
+      emit({ type: "lane", lane: "text", state: "fail", note: e.message });
+      throw fail("Text-Erzeugung fehlgeschlagen: " + e.message);
+    }
+    const xp = Math.min(200, Math.max(10, Math.round(Number(meta.xp)) || 10));
+    result.title = String(meta.title || keyword).slice(0, 40);
+    result.description = String(meta.description || "").slice(0, 140);
+    result.xp = xp;
+    result.frame = xp < 50 ? "task" : xp < 120 ? "goal" : "challenge";
+    subject = String(meta.imagePrompt || keyword).slice(0, 300);
+    emit({
+      type: "lane", lane: "text", state: "done", ms: Date.now() - t0,
+      output: { title: result.title, description: result.description, xp, imagePrompt: subject },
+    });
+  }
+  result.imagePrompt = subject.slice(0, 300);
+  if (mode === "text") return result;
+
+  // 2) Bild-KI: erst Cloudflare Workers AI (kostenlos), dann Gemini
+  const style = buildImagePrompt(result.imagePrompt);
+  const imgErrors = [];
+  const t1 = Date.now();
+  if (env.AI) {
+    emit({ type: "lane", lane: "image", state: "start", engine: "Cloudflare FLUX (Workers AI)", prompt: style });
+    try {
+      const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+        prompt: style, steps: 4, seed: Math.floor(Math.random() * 1000000),
+      });
+      if (r && r.image) result.image = `data:image/jpeg;base64,${r.image}`;
+      else imgErrors.push("Workers AI lieferte kein Bild");
+    } catch (e) { imgErrors.push("Workers AI: " + e.message); }
+  } else {
+    imgErrors.push("Workers AI nicht verbunden (Binding AI fehlt)");
+  }
+  if (!result.image) {
+    emit({ type: "lane", lane: "image", state: "retry", engine: "Gemini", prompt: style, note: imgErrors[0] || "" });
+    try {
+      const out = await geminiAny(models.image, key, {
+        contents: [{ role: "user", parts: [{ text: style }] }],
+        generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+      }, {
+        errors: imgErrors,
+        onTry: (m) => emit({ type: "lane", lane: "image", state: "try", engine: "Gemini " + m }),
+      });
+      const part = out.candidates[0].content.parts.find((p) => p.inlineData || p.inline_data);
+      const d = part && (part.inlineData || part.inline_data);
+      if (d && d.data) result.image = `data:${d.mimeType || d.mime_type || "image/png"};base64,${d.data}`;
+    } catch (e) { imgErrors.push(e.message); }
+  }
+  if (result.image) emit({ type: "lane", lane: "image", state: "done", ms: Date.now() - t1 });
+  else {
+    result.imageError = imgErrors.slice(0, 4).join(" | ");
+    emit({ type: "lane", lane: "image", state: "fail", note: result.imageError });
+  }
+  return result;
+}
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const cors = {
       "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN,
       "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -105,7 +234,7 @@ export default {
     if (request.method !== "POST") return json({ error: "method" }, 405);
     if (request.headers.get("Origin") !== env.ALLOWED_ORIGIN) return json({ error: "origin" }, 403);
 
-    // 1) Nur der Besitzer
+    // Nur der Besitzer
     let user;
     try {
       const auth = request.headers.get("Authorization") || "";
@@ -119,73 +248,30 @@ export default {
     try { body = await request.json(); } catch {}
     const keyword = String(body.keyword || "").trim().slice(0, 200);
     if (!keyword) return json({ error: "Stichwort fehlt" }, 400);
-    // mode: "all" (Standard) | "text" (nur Text neu) | "image" (nur Bild neu)
-    const mode = ["text", "image"].includes(body.mode) ? body.mode : "all";
+    const args = {
+      keyword,
+      // mode: "all" (Standard) | "text" (nur Text neu) | "image" (nur Bild neu)
+      mode: ["text", "image"].includes(body.mode) ? body.mode : "all",
+      imagePromptIn: String(body.imagePrompt || "").slice(0, 300),
+      history: cleanHistory(body.history),
+    };
 
-    const key = env.GEMINI_API_KEY;
-
-    let models;
-    try { models = await discoverModels(key); }
-    catch (e) { return json({ error: "Modellliste fehlgeschlagen: " + e.message }, 502); }
-
-    let meta = { imagePrompt: String(body.imagePrompt || "").slice(0, 300) || keyword };
-    const result = { image: null };
-
-    // 2) Text
-    if (mode !== "image") {
-      const prompt =
-        `Erstelle ein Minecraft-Advancement für ein Erlebnis im echten Leben: "${keyword}".\n` +
-        `Antworte als JSON mit den Feldern:\n` +
-        `- title: kurzer deutscher Titel, max. 28 Zeichen, im Minecraft-Stil\n` +
-        `- description: ein deutscher Satz, max. 90 Zeichen, trocken-witzig wie Minecraft\n` +
-        `- xp: ganze Zahl von 10 bis 200 für Aufwand, Seltenheit und Schwierigkeit des Erlebnisses. ` +
-        `Nutze die ganze Skala und vermeide runde Standardwerte. Alltägliches 10-45 (z. B. 12, 17, 23, 38), ` +
-        `Besonderes 50-115 (z. B. 55, 68, 82, 97), Seltenes oder Schweres 120-200 (z. B. 125, 148, 173, 200).\n` +
-        `- imagePrompt: englische Beschreibung EINES einzelnen Gegenstands als Icon (max. 20 Wörter)`;
-      try {
-        const out = await geminiAny(models.text, key, {
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 1.0 },
-        });
-        meta = JSON.parse(out.candidates[0].content.parts.map((p) => p.text || "").join(""));
-      } catch (e) {
-        return json({ error: "Text-Erzeugung fehlgeschlagen: " + e.message }, 502);
-      }
-      result.title = String(meta.title || keyword).slice(0, 40);
-      result.description = String(meta.description || "").slice(0, 140);
-      const xp = Math.min(200, Math.max(10, Math.round(Number(meta.xp)) || 10));
-      result.xp = xp;
-      result.frame = xp < 50 ? "task" : xp < 120 ? "goal" : "challenge";
+    // Ohne Stream: ein einzelnes JSON am Ende
+    if (body.stream !== true) {
+      try { return json(await generateAll(args, env, () => {})); }
+      catch (e) { return json({ error: e.message }, e.status || 502); }
     }
-    result.imagePrompt = String(meta.imagePrompt || keyword).slice(0, 300);
-    if (mode === "text") return json(result);
 
-    // 3) Bild: erst Cloudflare Workers AI (kostenlos), dann Gemini, sonst ohne Bild
-    const style = `Minecraft-style pixel art inventory icon, single object centered, clean pixel edges, dark background, no text: ${result.imagePrompt}`;
-    const imgErrors = [];
-    if (env.AI) {
-      try {
-        const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-          prompt: style, steps: 4, seed: Math.floor(Math.random() * 1000000),
-        });
-        if (r && r.image) result.image = `data:image/jpeg;base64,${r.image}`;
-        else imgErrors.push("Workers AI lieferte kein Bild");
-      } catch (e) { imgErrors.push("Workers AI: " + e.message); }
-    } else {
-      imgErrors.push("Workers AI nicht verbunden (Binding AI fehlt)");
-    }
-    if (!result.image) {
-      try {
-        const out = await geminiAny(models.image, key, {
-          contents: [{ role: "user", parts: [{ text: style }] }],
-          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-        }, imgErrors);
-        const part = out.candidates[0].content.parts.find((p) => p.inlineData || p.inline_data);
-        const d = part && (part.inlineData || part.inline_data);
-        if (d && d.data) result.image = `data:${d.mimeType || d.mime_type || "image/png"};base64,${d.data}`;
-      } catch (e) { imgErrors.push(e.message); }
-    }
-    if (!result.image) result.imageError = imgErrors.slice(0, 4).join(" | ");
-    return json(result);
+    // Mit Stream: jede Zeile ist ein JSON-Ereignis (Live-Status der KIs)
+    const enc = new TextEncoder();
+    const { readable, writable } = new TransformStream();
+    const writer = writable.getWriter();
+    const emit = (o) => { writer.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {}); };
+    ctx.waitUntil((async () => {
+      try { emit({ type: "result", data: await generateAll(args, env, emit) }); }
+      catch (e) { emit({ type: "error", error: e.message }); }
+      finally { await writer.close().catch(() => {}); }
+    })());
+    return new Response(readable, { headers: { ...cors, "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" } });
   },
 };

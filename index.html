@@ -210,6 +210,32 @@
   .dlg .drow { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
   #eMsg { color: #ff7a7a; min-height: 24px; margin: 10px 4px 0; }
 
+
+  /* ---------- KI-Aktivität ---------- */
+  .act { margin: 22px 4px 0; display: grid; gap: 14px; }
+  .acthead { font-family: "Press Start 2P", monospace; font-size: 10px; color: var(--muted); text-shadow: 2px 2px 0 #000; }
+  .lane { padding: 12px 14px; background: #232323; font-size: 20px;
+    box-shadow: inset 4px 4px 0 #2f2f2f, inset -4px -4px 0 #141414, 0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000; animation: pop .35s cubic-bezier(.2,.8,.2,1) both; }
+  .lhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .lhead b { font-family: "Press Start 2P", monospace; font-size: 10px; font-weight: 400; text-shadow: 2px 2px 0 #000; }
+  .lhead .who { color: var(--muted); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lhead .tm { color: #9ad87f; }
+  .dot { width: 12px; height: 12px; background: #777; flex: none; }
+  .lane.run .dot, .lane.wait .dot { background: #ffd75e; animation: dotpulse 1s ease-in-out infinite; }
+  .lane.done .dot { background: var(--green); }
+  .lane.fail .dot { background: #ff6b6b; }
+  @keyframes dotpulse { 50% { transform: scale(.6); opacity: .5; } }
+  .lstat { color: #cfcfcf; margin: 6px 0 2px; word-break: break-word; }
+  .lane.fail .lstat { color: #ff9a9a; }
+  .lane details { margin-top: 6px; }
+  .lane summary { cursor: pointer; color: var(--muted); }
+  .lane pre { white-space: pre-wrap; word-break: break-word; font-family: "VT323", monospace; font-size: 18px; color: #aaa; margin: 8px 0 2px; max-height: 220px; overflow: auto; }
+  .lout { margin-top: 8px; display: grid; gap: 4px; }
+  .lout div { display: flex; gap: 10px; }
+  .lout span { color: var(--muted); min-width: 92px; flex: none; }
+  .lout em { font-style: normal; color: #f1f1f1; word-break: break-word; }
+  .lprev { display: block; width: 96px; height: 96px; object-fit: cover; margin-top: 10px; box-shadow: 0 0 0 4px #555, 0 0 0 8px #000; animation: pop .4s cubic-bezier(.2,.8,.2,1) both; }
+
   @keyframes dlgin { from { transform: translateY(24px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   #modal { animation: fade .2s ease both; }
@@ -255,6 +281,7 @@
     </form>
     <div id="loader" class="loader hidden"><i></i></div>
     <div id="msg"></div>
+    <div id="act" class="act hidden"></div>
     <div class="bar">
       <input id="search" type="text" placeholder="Suchen ..." autocomplete="off">
       <div id="chips">
@@ -281,6 +308,7 @@
     <input id="eXp" type="number" min="10" max="200" step="1">
     <label>Datum</label>
     <input id="eDate" type="date">
+    <div id="eAct" class="act hidden"></div>
     <div id="eMsg"></div>
     <div class="drow">
       <button id="eImg" class="btn small">Bild neu würfeln</button>
@@ -305,18 +333,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-async function generate(payload) {
-  const token = await auth.currentUser.getIdToken();
-  const res = await fetch(WORKER_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
-  return data;
-}
-
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let unsub = null;
@@ -325,11 +341,152 @@ let all = [];           // alle Einträge
 let prevLevel = null;
 const view = { filter: "all", sort: "new", search: "" };
 
+
 const XP = { task: 10, goal: 25, challenge: 50 }; // nur Ersatzwerte für alte Einträge ohne xp
 const xpOf = (a) => Number.isFinite(a.xp) ? a.xp : XP[a.frame] || 10;
 const frameOf = (xp) => xp < 50 ? "task" : xp < 120 ? "goal" : "challenge";
 const RANK = { challenge: 0, goal: 1, task: 2 };
 const NAMES = { task: "Task", goal: "Goal", challenge: "Challenge" };
+
+// ---------- Live-Anzeige: was Text-KI und Bild-KI gerade machen ----------
+function makeActivity(root) {
+  let lanes = {}, timer = null, preview = null;
+  const sec = (ms) => (ms / 1000).toFixed(1).replace(".", ",") + " s";
+
+  function laneEl(key) {
+    const L = lanes[key];
+    const el = document.createElement("div"); el.className = `lane ${L.state}`;
+    const head = document.createElement("div"); head.className = "lhead";
+    const dot = document.createElement("i"); dot.className = "dot";
+    const name = document.createElement("b"); name.textContent = key === "text" ? "Text-KI" : "Bild-KI";
+    const who = document.createElement("span"); who.className = "who"; who.textContent = L.who || "";
+    const tm = document.createElement("span"); tm.className = "tm";
+    tm.textContent = L.state === "run" ? sec(Date.now() - L.t0) : L.ms ? sec(L.ms) : "";
+    tm.dataset.live = L.state === "run" ? "1" : "";
+    head.append(dot, name, who, tm);
+    const st = document.createElement("div"); st.className = "lstat";
+    const label = { run: key === "text" ? "denkt nach ..." : "zeichnet ...", wait: "wartet auf die Text-KI ...", done: "fertig", fail: "Fehler" }[L.state] || "";
+    st.textContent = L.note ? `${label} ${L.note}` : label;
+    el.append(head, st);
+    if (L.prompt) {
+      const d = document.createElement("details");
+      const sm = document.createElement("summary"); sm.textContent = "Anweisung an die KI";
+      const pre = document.createElement("pre"); pre.textContent = L.prompt;
+      d.append(sm, pre); el.append(d);
+    }
+    if (L.output) {
+      const o = document.createElement("div"); o.className = "lout";
+      const rows = [["Titel", L.output.title], ["Text", L.output.description], ["XP", L.output.xp], ["Bild-Motiv", L.output.imagePrompt]];
+      for (const [k, v] of rows) {
+        const r = document.createElement("div");
+        const kk = document.createElement("span"); kk.textContent = k; const vv = document.createElement("em"); vv.textContent = v;
+        r.append(kk, vv); o.append(r);
+      }
+      el.append(o);
+    }
+    if (key === "image" && preview) {
+      const im = document.createElement("img"); im.src = preview; im.className = "lprev"; im.alt = ""; el.append(im);
+    }
+    return el;
+  }
+
+  function draw() {
+    root.innerHTML = "";
+    const head = document.createElement("div"); head.className = "acthead"; head.textContent = "KI-Aktivität";
+    root.append(head);
+    for (const k of ["text", "image"]) if (lanes[k]) root.append(laneEl(k));
+    root.classList.remove("hidden");
+  }
+  function tick() {
+    root.querySelectorAll(".tm[data-live='1']").forEach((el) => {
+      const lane = el.closest(".lane");
+      const key = lane.querySelector("b").textContent === "Text-KI" ? "text" : "image";
+      if (lanes[key] && lanes[key].state === "run") el.textContent = sec(Date.now() - lanes[key].t0);
+    });
+  }
+
+  return {
+    begin(mode) {
+      lanes = {}; preview = null;
+      if (mode !== "image") lanes.text = { state: "run", t0: Date.now(), who: "", note: "" };
+      if (mode !== "text") lanes.image = { state: "wait", t0: Date.now(), who: "", note: "" };
+      draw();
+      clearInterval(timer); timer = setInterval(tick, 100);
+    },
+    handle(ev) {
+      if (ev.type !== "lane") return;
+      const L = lanes[ev.lane]; if (!L) return;
+      if (ev.model) L.who = ev.model;
+      if (ev.engine) L.who = ev.engine;
+      if (ev.prompt) L.prompt = ev.prompt;
+      if (ev.state === "start") { L.state = "run"; L.t0 = Date.now(); L.note = ""; }
+      else if (ev.state === "try") { L.state = "run"; L.note = ev.attempt ? "(zweiter Versuch)" : ""; }
+      else if (ev.state === "retry") { L.state = "run"; L.note = ev.note ? `wechselt: ${ev.note}` : "wechselt Modell"; L.t0 = L.t0 || Date.now(); }
+      else if (ev.state === "done") { L.state = "done"; L.ms = ev.ms; L.note = ""; if (ev.output) L.output = ev.output; }
+      else if (ev.state === "fail") { L.state = "fail"; L.note = ev.note || ""; }
+      draw();
+    },
+    finish(data) {
+      clearInterval(timer);
+      if (data && data.image) preview = data.image;
+      draw();
+    },
+    abort() { clearInterval(timer); for (const k in lanes) if (lanes[k].state === "run" || lanes[k].state === "wait") lanes[k].state = "fail"; draw(); },
+  };
+}
+
+async function generate(payload, act) {
+  const token = await auth.currentUser.getIdToken();
+  if (act) act.begin(payload.mode);
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ ...payload, stream: true }),
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.error || ("HTTP " + res.status));
+    }
+    let result = null, error = null;
+    const onLine = (line) => {
+      if (!line.trim()) return;
+      let ev; try { ev = JSON.parse(line); } catch { return; }
+      if (ev.type === "result") result = ev.data;
+      else if (ev.type === "error") error = ev.error;
+      else if (act) act.handle(ev);
+    };
+    if (res.body && res.body.getReader) {
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+      }
+      onLine(buf);
+    } else {
+      (await res.text()).split("\n").forEach(onLine);
+    }
+    if (error) throw new Error(error);
+    if (!result) throw new Error("Keine Antwort vom Worker");
+    if (act) act.finish(result);
+    return result;
+  } catch (e) {
+    if (act) act.abort();
+    throw e;
+  }
+}
+
+// Bisherige Einträge als Kontext für die Text-KI (XP stimmig vergeben, keine Titel-Wiederholung)
+function historyList(excludeId) {
+  return all.filter((a) => a.id !== excludeId).slice(0, 20).map((a) => ({ title: a.title, xp: xpOf(a) }));
+}
+
+const actMain = makeActivity($("act"));
+const actEdit = makeActivity($("eAct"));
 
 // ---------- Hintergrund: aufsteigende Pixel ----------
 (() => {
@@ -555,7 +712,7 @@ $("form").onsubmit = async (e) => {
   $("go").disabled = true; $("loader").classList.remove("hidden");
   $("msg").innerHTML = '<span class="loadtxt">KI arbeitet ...</span>';
   try {
-    const data = await generate({ keyword: kw });
+    const data = await generate({ keyword: kw, history: historyList() }, actMain);
     const image = data.image ? await shrink(data.image) : null;
     await addDoc(collection(db, "advancements"), {
       uid: auth.currentUser.uid, keyword: kw, title: data.title, description: data.description,
@@ -584,7 +741,7 @@ function openEdit(a) {
   };
   $("eTitle").value = w.title; $("eDesc").value = w.description;
   $("eXp").value = w.xp; $("eDate").value = w.dateStr; setKind();
-  $("eMsg").textContent = "";
+  $("eMsg").textContent = ""; $("eAct").classList.add("hidden");
   previewEdit();
   $("modal").classList.remove("hidden");
 }
@@ -602,7 +759,7 @@ $("modal").onclick = (e) => { if (e.target.id === "modal") closeEdit(); };
 $("eImg").onclick = async () => {
   busy(true, "Würfle Bild ...");
   try {
-    const d = await generate({ mode: "image", keyword: w.keyword, imagePrompt: w.imagePrompt || `${w.keyword}, ${w.title}` });
+    const d = await generate({ mode: "image", keyword: w.keyword, imagePrompt: w.imagePrompt || `${w.keyword}, ${w.title}` }, actEdit);
     if (d.image) { w.image = await shrink(d.image); previewEdit(); busy(false); }
     else { busy(false); $("eMsg").textContent = "Kein Bild: " + (d.imageError || "unbekannt"); }
   } catch (e) { busy(false); $("eMsg").textContent = "Fehler: " + e.message; }
@@ -610,7 +767,7 @@ $("eImg").onclick = async () => {
 $("eTxt").onclick = async () => {
   busy(true, "Würfle Text ...");
   try {
-    const d = await generate({ mode: "text", keyword: w.keyword });
+    const d = await generate({ mode: "text", keyword: w.keyword, history: historyList(w.id) }, actEdit);
     w.title = d.title; w.description = d.description; w.xp = d.xp; w.frame = d.frame; w.imagePrompt = d.imagePrompt || w.imagePrompt;
     $("eTitle").value = w.title; $("eDesc").value = w.description; $("eXp").value = w.xp; setKind();
     previewEdit(); busy(false);
