@@ -3,7 +3,7 @@ main = "worker.js"
 compatibility_date = "2024-11-01"
 
 [vars]
-FIREBASE_PROJECT_ID = "HIER_EINTRAGEN"
+FIREBASE_PROJECT_ID = "advancementos"
 ALLOWED_EMAIL = "zerenmax@gmail.com"
 ALLOWED_ORIGIN = "https://markus-q.github.io"
 # Key NICHT hier eintragen, sondern: wrangler secret put GEMINI_API_KEY
