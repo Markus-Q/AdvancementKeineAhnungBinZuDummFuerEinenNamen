@@ -348,8 +348,8 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, deleteDoc, updateDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ALLOWED_EMAIL, WORKER_URL } from "./firebase-config.js";
+import { getFirestore, collection, addDoc, query, where, onSnapshot, deleteDoc, updateDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { firebaseConfig, ALLOWED_EMAILS, WORKER_URL } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -542,16 +542,17 @@ onAuthStateChanged(auth, (user) => {
   if (unsub) { unsub(); unsub = null; }
   known = null; prevLevel = null; all = [];
   if (!user) { $("login").classList.remove("hidden"); $("app").classList.add("hidden"); return; }
-  if (user.email !== ALLOWED_EMAIL || !user.emailVerified) {
+  if (!ALLOWED_EMAILS.includes((user.email || "").toLowerCase()) || !user.emailVerified) {
     signOut(auth);
     $("loginMsg").textContent = "Dieses Konto ist nicht erlaubt.";
     return;
   }
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
   $("who").textContent = user.email;
-  const q = query(collection(db, "advancements"), orderBy("createdAt", "desc"));
+  const q = query(collection(db, "advancements"), where("uid", "==", user.uid));
   unsub = onSnapshot(q, (snap) => {
-    all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    all = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => dateOf(b).getTime() - dateOf(a).getTime());
     renderStats(); renderPins(); render();
   }, (e) => { $("msg").textContent = "Laden fehlgeschlagen: " + e.message; });
 });

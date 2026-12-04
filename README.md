@@ -28,7 +28,7 @@ https://aistudio.google.com/apikey -> Create API key.
 3. Settings -> Variables and Secrets:
    - `GEMINI_API_KEY` (Typ Secret) = dein Key
    - `FIREBASE_PROJECT_ID` (Text) = Project ID aus Firebase
-   - `ALLOWED_EMAIL` (Text) = zerenmax@gmail.com
+   - `ALLOWED_EMAIL` (Text) = zerenmax@gmail.com,scherber.philipp1@gmail.com
    - `ALLOWED_ORIGIN` (Text) = https://markus-q.github.io
 4. Settings -> Bindings -> Add -> Workers AI -> Variable name `AI` -> Deploy (kostenlose Bilderzeugung).
 5. Worker-URL (`https://advancements-api.<name>.workers.dev`) in `firebase-config.js` bei `WORKER_URL` eintragen.

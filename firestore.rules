@@ -1,10 +1,20 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function allowedUser() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          "zerenmax@gmail.com",
+          "scherber.philipp1@gmail.com"
+        ];
+    }
+    // Jeder sieht und aendert nur seine eigenen Eintraege (Feld uid).
     match /advancements/{doc} {
-      allow read, write: if request.auth != null
-        && request.auth.token.email == "zerenmax@gmail.com"
-        && request.auth.token.email_verified == true;
+      allow read, delete: if allowedUser() && resource.data.uid == request.auth.uid;
+      allow create: if allowedUser() && request.resource.data.uid == request.auth.uid;
+      allow update: if allowedUser() && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
     }
   }
 }

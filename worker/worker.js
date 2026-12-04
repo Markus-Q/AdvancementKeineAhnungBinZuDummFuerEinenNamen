@@ -2,7 +2,7 @@
 // Einstellungen (Settings -> Variables):
 //   GEMINI_API_KEY      (Secret)
 //   FIREBASE_PROJECT_ID (Text)  z. B. mein-projekt-123
-//   ALLOWED_EMAIL       (Text)  zerenmax@gmail.com
+//   ALLOWED_EMAIL       (Text)  zerenmax@gmail.com,scherber.philipp1@gmail.com (Komma-getrennt)
 //   ALLOWED_ORIGIN      (Text)  https://markus-q.github.io
 
 // Modelle werden dynamisch bei Google abgefragt (siehe discoverModels).
@@ -261,7 +261,8 @@ export default {
     } catch (e) {
       return json({ error: "unauthorized" }, 401);
     }
-    if (user.email !== env.ALLOWED_EMAIL || user.email_verified !== true) return json({ error: "forbidden" }, 403);
+    const allowed = String(env.ALLOWED_EMAIL).split(",").map((x) => x.trim().toLowerCase());
+    if (!allowed.includes(String(user.email || "").toLowerCase()) || user.email_verified !== true) return json({ error: "forbidden" }, 403);
 
     let body = {};
     try { body = await request.json(); } catch {}
